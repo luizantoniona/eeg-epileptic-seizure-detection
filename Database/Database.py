@@ -1,3 +1,4 @@
+import os
 import sqlite3
 
 
@@ -15,6 +16,7 @@ class Database:
         """
         Establish a connection to the SQLite database.
         """
+        os.makedirs("data", exist_ok=True)
         return sqlite3.connect("data/" + self.name() + ".db")
 
     def execute_from_file(self, filename):

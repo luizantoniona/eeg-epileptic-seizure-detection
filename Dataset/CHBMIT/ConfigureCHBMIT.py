@@ -1,36 +1,62 @@
 import os
 import re
+import time
 from wfdb import io
 from urllib.request import urlretrieve
 from Database.DatabaseSummary import DatabaseSummary
 
+# Versioned PhysioNet URL (CHB-MIT Scalp EEG Database v1.0.0), for reproducibility.
+BASE_URL = "https://physionet.org/files/chbmit/1.0.0/"
+DOWNLOAD_ATTEMPTS = 3
+
+
+def download(url, fullpath) -> bool:
+    """
+    Download to a temporary '.part' file and rename only when complete,
+    so an interrupted download never leaves a truncated file that looks valid.
+    """
+    partial_path = fullpath + ".part"
+
+    for attempt in range(1, DOWNLOAD_ATTEMPTS + 1):
+        try:
+            urlretrieve(url, partial_path)
+            os.replace(partial_path, fullpath)
+            return True
+
+        except Exception as e:
+            print(f"DOWNLOAD FAILED ({attempt}/{DOWNLOAD_ATTEMPTS}): {url} -> {e}")
+            if os.path.exists(partial_path):
+                os.remove(partial_path)
+            time.sleep(5 * attempt)
+
+    return False
+
 
 def get_summary(part_code):
-    url = "https://physionet.org/physiobank/database/chbmit/" + part_code + "/" + part_code + "-summary.txt"
+    url = BASE_URL + part_code + "/" + part_code + "-summary.txt"
     directory = "./data/CHBMIT/" + part_code + "/"
     filename = part_code + "-summary.txt"
 
     fullpath = os.path.join(directory, filename)
 
     if not os.path.exists(fullpath):
-        os.makedirs(directory)
-        urlretrieve(url, fullpath)
+        os.makedirs(directory, exist_ok=True)
+        if not download(url, fullpath):
+            raise RuntimeError(f"Could not download summary: {url}")
 
 
 def get_edf_by_record(record, file):
-    url = "https://physionet.org/physiobank/database/chbmit/" + record + "/" + file
+    url = BASE_URL + record + "/" + file
     directory = "./data/CHBMIT/" + record + "/"
     filename = file
 
     fullpath = os.path.join(directory, filename)
 
     if not os.path.exists(fullpath):
-        try:
-            print(f"DOWNLOADING: {fullpath}")
-            urlretrieve(url, fullpath)
-            print(f"DOWNLOADING: {fullpath}")
-
-        except:
+        print(f"DOWNLOADING: {fullpath}")
+        if download(url, fullpath):
+            print(f"DOWNLOADED: {fullpath}")
+        else:
             print(f"DOWNLOAD NOT POSSIBLE: {filename}")
 
     else:
@@ -101,7 +127,7 @@ def summary_info(content, record_name):
                 get_edf_by_record(record_name, file_name)
 
                 if os.path.exists(fullpath):
-                    if database.summary_by_name(file_name) is None:
+                    if database.summary_by_name("CHBMIT", file_name) is None:
                         print(f"INSERTING: {file_name}")
                         database.insert_sumarry_data("CHBMIT", record_name, file_name, start_time, end_time, int(nr_seizures), ",".join(start_seizure), ",".join(end_seizure), nr_channels, ",".join(ds_channels), "epilepsy")
                     else:
