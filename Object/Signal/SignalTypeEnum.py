@@ -7,6 +7,7 @@ class SignalTypeEnum(Enum):
     PSDWelch = 2
     PSDMultitaper = 3
     Spectrogram = 4
+    DWT = 5
 
 
 def signal_enum_by_name(signal_name: str) -> SignalTypeEnum:
@@ -15,6 +16,7 @@ def signal_enum_by_name(signal_name: str) -> SignalTypeEnum:
         "PSDWelch": SignalTypeEnum.PSDWelch,
         "PSDMultitaper": SignalTypeEnum.PSDMultitaper,
         "Spectrogram": SignalTypeEnum.Spectrogram,
+        "DWT": SignalTypeEnum.DWT,
     }
 
     if signal_name in dataset_map:

@@ -16,7 +16,7 @@ class Transposer:
         - data: Data to be transposed (typically a NumPy array or similar structure).
         """
 
-        if signal_type == SignalTypeEnum.Time:
+        if signal_type == SignalTypeEnum.Time or signal_type == SignalTypeEnum.DWT:
             data = np.transpose(data, axes=(0, 2, 1))
 
             if model_type != NeuralNetworkTypeEnum.RNN:

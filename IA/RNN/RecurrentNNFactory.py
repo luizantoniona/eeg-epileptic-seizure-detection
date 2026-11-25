@@ -11,7 +11,8 @@ from IA.RNN.RNNSpectogram import RNNSpectrogram
 
 def model_by_signal_type(signal_type: SignalTypeEnum, input_shape, window_length: int) -> RNNBase:
     match signal_type:
-        case SignalTypeEnum.Time:
+        case SignalTypeEnum.Time | SignalTypeEnum.DWT:
+            # DWT coefficients have the same (time-like) layout as the raw signal: (samples, channels)
             return RNNTime(input_shape=input_shape, window_length=window_length)
 
         case SignalTypeEnum.PSDWelch:

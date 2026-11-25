@@ -11,7 +11,8 @@ from IA.CNN.CNNSpectrogram import CNNSpectrogram
 
 def model_by_signal_type(signal_type: SignalTypeEnum, input_shape, window_length: int) -> CNNBase:
     match signal_type:
-        case SignalTypeEnum.Time:
+        case SignalTypeEnum.Time | SignalTypeEnum.DWT:
+            # DWT coefficients have the same (time-like) layout as the raw signal: (samples, channels, 1)
             return CNNTime(input_shape=input_shape, window_length=window_length)
 
         case SignalTypeEnum.PSDWelch:

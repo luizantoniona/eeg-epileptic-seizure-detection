@@ -13,6 +13,7 @@ def signals():
         signal_enum_by_name("PSDWelch"),
         signal_enum_by_name("PSDMultitaper"),
         signal_enum_by_name("Spectrogram"),
+        signal_enum_by_name("DWT"),
     ]
 
 

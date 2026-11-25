@@ -3,3 +3,4 @@ tensorflow
 mne
 keras_tuner
 pyqt5
+PyWavelets
