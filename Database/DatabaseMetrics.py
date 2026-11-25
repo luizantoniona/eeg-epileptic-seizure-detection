@@ -8,13 +8,15 @@ class DatabaseMetrics(Database):
 
     def __init__(self):
         super().__init__()
+        self.execute_from_file("./Database/SQL/Structure/create_table_metrics_patient_info.sql")
 
-    def insert_metrics_data(
+    def insert_patient_metrics_data(
         self,
         dataset_name,
         model_name,
         model_data_domain,
         model_window_length,
+        test_patient,
         accuracy,
         precision,
         sensitivity,
@@ -22,6 +24,7 @@ class DatabaseMetrics(Database):
         true_positive_rate,
         false_positive_rate,
         f1_score,
+        auc,
         true_positives,
         true_negatives,
         false_positives,
@@ -29,9 +32,9 @@ class DatabaseMetrics(Database):
         total_samples,
     ):
         """
-        Insert metrics data into the database.
+        Insert the metrics of one patient-wise test fold (leave-one-patient-out) into the database.
         """
-        fd = open("./Database/SQL/Metrics/insert_metric.sql", "r")
+        fd = open("./Database/SQL/Metrics/insert_patient_metric.sql", "r")
         sql_file = fd.read()
         fd.close()
 
@@ -43,6 +46,7 @@ class DatabaseMetrics(Database):
                     model_name,
                     model_data_domain,
                     model_window_length,
+                    test_patient,
                     accuracy,
                     precision,
                     sensitivity,
@@ -50,6 +54,7 @@ class DatabaseMetrics(Database):
                     true_positive_rate,
                     false_positive_rate,
                     f1_score,
+                    auc,
                     true_positives,
                     true_negatives,
                     false_positives,
@@ -58,50 +63,21 @@ class DatabaseMetrics(Database):
                 ),
             )
             self.db.commit()
-        except:
-            print("DatabaseMetrics [ERROR]")
+        except Exception as e:
+            print(f"DatabaseMetrics [ERROR] {e}")
 
-    def metrics_by_model_domain_window(self, dataset_name, model_name, domain_name, window_length) -> list[object]:
+    def patient_metrics_by_model_domain_window(self, dataset_name, model_name, domain_name, window_length) -> list[object]:
         """
-        Retrieve metrics by model, domain and window_length.
+        Retrieve leave-one-patient-out metrics (one row per test patient) by model, domain and window_length.
         """
-        fd = open("./Database/SQL/Metrics/select_metrics_by_model_domain_window.sql", "r")
+        fd = open("./Database/SQL/Metrics/select_patient_metrics_by_model_domain_window.sql", "r")
         sql_file = fd.read()
         fd.close()
 
         try:
-            self.cursor.execute(
-                sql_file,
-                (
-                    dataset_name,
-                    model_name,
-                    domain_name,
-                    window_length,
-                ),
-            )
+            self.cursor.execute(sql_file, (dataset_name, model_name, domain_name, window_length))
             return self.cursor.fetchall()
 
-        except:
-            print("DatabaseMetrics [EMPTY]")
+        except Exception as e:
+            print(f"DatabaseMetrics [EMPTY] {e}")
             return []
-
-    def higher_metrics_by_model_domain_window(self, dataset_name, model_name, domain_name, window_length) -> object:
-        fd = open("./Database/SQL/Metrics/select_metrics_by_model_domain_window.sql", "r")
-        sql_file = fd.read()
-        fd.close()
-
-        try:
-            self.cursor.execute(
-                sql_file,
-                (
-                    dataset_name,
-                    model_name,
-                    domain_name,
-                    window_length,
-                ),
-            )
-            return self.cursor.fetchone()
-
-        except:
-            print("DatabaseMetrics [EMPTY]")
-            return None

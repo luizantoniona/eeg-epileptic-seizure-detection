@@ -11,6 +11,9 @@ from Object.Signal.SignalTypeEnum import SignalTypeEnum
 class Evaluator:
     """
     Class: Evaluator
+
+    Loads leave-one-patient-out results (one evaluation per test patient, ordered by patient,
+    so lists from different configurations are paired by patient).
     """
 
     def __init__(self, dataset_type: DatasetTypeEnum, model_type: NeuralNetworkTypeEnum, signal_type: SignalTypeEnum, window_length: int):
@@ -21,12 +24,14 @@ class Evaluator:
         self.window_length = window_length
 
         database = DatabaseMetrics()
-        db_objects = database.metrics_by_model_domain_window(self.dataset_name, self.model_name, self.model_data_domain, window_length)
-
         self.evaluations: list[Evaluation] = []
 
+        db_objects = database.patient_metrics_by_model_domain_window(self.dataset_name, self.model_name, self.model_data_domain, window_length)
         for db_object in db_objects:
             self.evaluations.append(Converter.model_from_tuple(db_object))
+
+        self.test_patients = [evaluation.test_patient for evaluation in self.evaluations]
+        self.auc = [evaluation.auc for evaluation in self.evaluations if evaluation.auc is not None]
 
         self.true_positives = [evaluation.true_positives for evaluation in self.evaluations]
         self.true_negatives = [evaluation.true_negatives for evaluation in self.evaluations]
@@ -70,4 +75,7 @@ class Evaluator:
         print(f"[F1-Score]: {mean(self.f1_score):.2f}% ± {pstdev(self.f1_score):.2f}%")
         print(f"[TPR]: {mean(self.true_positive_rate):.2f}% ± {pstdev(self.true_positive_rate):.2f}%")
         print(f"[FPR]: {mean(self.false_positive_rate):.2f}% ± {pstdev(self.false_positive_rate):.2f}%")
+        if self.auc:
+            print(f"[AUC]: {mean(self.auc):.4f} ± {pstdev(self.auc):.4f}")
+        print(f"[N TEST PATIENTS]: {len(self.evaluations)}")
         print("------------------------------------")
