@@ -14,7 +14,7 @@ class TrainingDropMonitor(keras.callbacks.Callback):
         self.patience = patience
         self.previous = None
         self.best_weights = None
-        self.best = -np.Inf
+        self.best = -np.inf
         self.wait = 0
 
     def on_epoch_end(self, epoch, logs=None):
@@ -22,14 +22,14 @@ class TrainingDropMonitor(keras.callbacks.Callback):
         if current is None:
             return
 
-        if self.previous is None:
-            self.previous = current
-            return
-
         if current > self.best:
             self.best = current
             self.best_weights = self.model.get_weights()
             self.wait = 0
+
+        if self.previous is None:
+            self.previous = current
+            return
 
         if current < self.previous - self.min_delta:
             self.wait += 1

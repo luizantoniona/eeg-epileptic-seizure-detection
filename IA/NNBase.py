@@ -42,11 +42,13 @@ class NNBase:
         optimizer = keras.optimizers.Adam(hyper_param.Float(name="learning_rate", min_value=1e-5, max_value=1e-3, sampling="log", default=1e-3))
         self.model.compile(optimizer=optimizer, loss="binary_crossentropy", metrics=["accuracy"])
 
-    def fit(self, train_data, train_labels, num_epochs, batch_size, val_data, val_labels):
+    def fit(self, train_data, train_labels, num_epochs, batch_size, val_data, val_labels, extra_callbacks=None):
         """
         Train the model with the provided training data and labels.
         """
         self.add_callbacks()
+        if extra_callbacks:
+            self.callbacks.extend(extra_callbacks)
         self.history = self.model.fit(
             train_data,
             train_labels,
@@ -95,9 +97,11 @@ class NNBase:
         plt.legend(loc="lower right")
 
     def predict_classes(self, X_test):
-        """ """
-        predictions = self.model.predict(X_test)
-        self.predictions = np.array([prediction > 0.5 for prediction in predictions])
+        """
+        Predict seizure probabilities (stored in self.probabilities) and binary classes (self.predictions, 1 = seizure).
+        """
+        self.probabilities = self.model.predict(X_test).ravel()
+        self.predictions = (self.probabilities > 0.5).astype(np.int32)
 
     def predict(self, X_test):
         """
