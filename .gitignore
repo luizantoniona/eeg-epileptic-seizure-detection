@@ -1,10 +1,8 @@
 #Folders
 *_checkpoints/
 *pycache*/
-data/CHBMIT/
-data/Models/
-data/Tuner/
-data/images/
+.tex/
+data/
 
 #Files
 *.db
