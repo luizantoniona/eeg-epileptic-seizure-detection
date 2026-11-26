@@ -5,7 +5,8 @@ from IA.CRNN.CRNNBase import CRNNBase
 
 class CRNNPSD(CRNNBase):
     """
-    CRNN Model for PSD data training
+    CRNN Model for PSD data training.
+    Input: (frequency bins, channels, 1); convolutions over frequency x channels, then LSTM over frequency.
     """
 
     def __init__(self, input_shape, window_length: int):

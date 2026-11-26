@@ -23,7 +23,12 @@ class Transposer:
                 data = np.expand_dims(data, axis=-1)
 
         elif signal_type == SignalTypeEnum.PSDWelch or signal_type == SignalTypeEnum.PSDMultitaper:
-            if model_type != NeuralNetworkTypeEnum.RNN:
+            if model_type == NeuralNetworkTypeEnum.CRNN:
+                # (frequency bins, channels, 1): pooling collapses the channel axis and the LSTM runs over frequency.
+                # With (channels, bins, 1) the channel axis would be the sequence and shrink to a single step.
+                data = np.expand_dims(np.transpose(data, axes=(0, 2, 1)), axis=-1)
+
+            elif model_type == NeuralNetworkTypeEnum.CNN:
                 data = np.expand_dims(data, axis=-1)
 
         elif signal_type == SignalTypeEnum.Spectrogram:
