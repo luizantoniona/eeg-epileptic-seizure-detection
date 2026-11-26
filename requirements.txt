@@ -1,6 +1,16 @@
-wfdb
-tensorflow
-mne
-keras_tuner
-pyqt5
-PyWavelets
+wfdb==5.3.0
+tensorflow[and-cuda]==2.21.0; sys_platform == "linux"
+tensorflow==2.21.0; sys_platform != "linux"
+keras==3.15.1
+mne==1.13.2
+keras_tuner==1.4.8
+tensorboard==2.21.0
+pyqt5==5.15.11
+numpy==2.5.5
+scikit-learn==1.9.1
+scikit-posthocs==0.18.0
+statsmodels==0.15.0
+pandas==3.1.1
+scipy==1.18.1
+matplotlib==3.11.2
+PyWavelets==1.10.0
