@@ -57,6 +57,7 @@ class DatasetWidget(QWidget):
                 message = f"CONFIGURED: {dataset_name}"
                 self.checked = True
                 self.dataset = dataset_name
+                self.configure_button.setEnabled(False)
 
             else:
                 message = f"NOT CONFIGURED: {dataset_name}"
@@ -86,4 +87,4 @@ class DatasetWidget(QWidget):
     def on_configuration_finished(self):
         print("CONFIGURATION FINISHED")
         self.combo_box.setEnabled(True)
-        self.check_dataset_configured(self.combo_box.currentText())
+        self.on_selected()

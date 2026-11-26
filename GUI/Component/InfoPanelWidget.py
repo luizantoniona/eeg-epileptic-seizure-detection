@@ -10,7 +10,7 @@ from PyQt5.QtWidgets import QWidget
 
 
 class InfoPanelWidget(QWidget):
-    def __init__(self, max_lines=100):
+    def __init__(self, max_lines=1000):
         super().__init__()
         self.max_lines = max_lines
         self.current_lines = 0

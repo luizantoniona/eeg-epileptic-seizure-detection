@@ -23,6 +23,7 @@ class MainWindow(QWidget):
         self.setGeometry(100, 100, 800, 800)
 
         self.database_widget = DatabaseWidget()
+        self.database_widget.currentIndexChanged.connect(self.check_conditions)
 
         self.dataset_widget = DatasetWidget()
         self.dataset_widget.currentIndexChanged.connect(self.check_conditions)
@@ -95,12 +96,14 @@ class MainWindow(QWidget):
     def on_thread_start(self):
         self.train_button.setEnabled(False)
         self.evaluate_button.setEnabled(False)
+        self.database_widget.currentIndexChanged.disconnect(self.check_conditions)
         self.dataset_widget.currentIndexChanged.disconnect(self.check_conditions)
         self.network_widget.currentIndexChanged.disconnect(self.check_conditions)
         self.domain_widget.currentIndexChanged.disconnect(self.check_conditions)
         self.window_widget.currentIndexChanged.disconnect(self.check_conditions)
 
     def on_thread_finished(self):
+        self.database_widget.currentIndexChanged.connect(self.check_conditions)
         self.dataset_widget.currentIndexChanged.connect(self.check_conditions)
         self.network_widget.currentIndexChanged.connect(self.check_conditions)
         self.domain_widget.currentIndexChanged.connect(self.check_conditions)

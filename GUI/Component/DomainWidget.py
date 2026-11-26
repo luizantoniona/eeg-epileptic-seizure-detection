@@ -1,3 +1,4 @@
+import Utils.Commons as cm
 from PyQt5.QtCore import pyqtSignal
 from PyQt5.QtWidgets import QComboBox
 from PyQt5.QtWidgets import QFrame
@@ -21,15 +22,7 @@ class DomainWidget(QWidget):
 
         self.combo_box = QComboBox()
         self.combo_box.currentIndexChanged.connect(self.on_selected)
-        self.combo_box.addItems(
-            [
-                "Select Domain",
-                "Time",
-                "PSDWelch",
-                "PSDMultitaper",
-                "Spectrogram",
-            ]
-        )
+        self.combo_box.addItems(["Select Domain"] + [signal.name for signal in cm.signals()])
 
         self.custom_layout = QVBoxLayout()
         self.custom_layout.addWidget(self.separator)

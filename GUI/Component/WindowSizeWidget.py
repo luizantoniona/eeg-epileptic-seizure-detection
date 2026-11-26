@@ -1,3 +1,4 @@
+import Utils.Commons as cm
 from PyQt5.QtCore import pyqtSignal
 from PyQt5.QtWidgets import QComboBox
 from PyQt5.QtWidgets import QFrame
@@ -21,15 +22,7 @@ class WindowSizeWidget(QWidget):
 
         self.combo_box = QComboBox()
         self.combo_box.currentIndexChanged.connect(self.on_selected)
-        self.combo_box.addItems(
-            [
-                "Select Window Size",
-                "1",
-                "2",
-                "5",
-                "10",
-            ]
-        )
+        self.combo_box.addItems(["Select Window Size"] + [str(window) for window in cm.windows()])
 
         self.custom_layout = QVBoxLayout()
         self.custom_layout.addWidget(self.separator)

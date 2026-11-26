@@ -19,11 +19,11 @@ class TrainThread(QThread):
 
     def run(self):
         print("PREPROCESSOR STARTED")
-        data, labels = Preprocessor.preprocess(dataset_type=self.DATASET, model_type=self.MODEL, signal_type=self.DOMAIN, window_length=self.WINDOW)
+        data, labels, groups = Preprocessor.preprocess(dataset_type=self.DATASET, model_type=self.MODEL, signal_type=self.DOMAIN, window_length=self.WINDOW)
         print("PREPROCESSOR FINISHED")
 
-        print("TRAINING STARTED")
-        Trainer.train(dataset_type=self.DATASET, model_type=self.MODEL, signal_type=self.DOMAIN, window_length=self.WINDOW, data=data, labels=labels)
+        print("TRAINING STARTED (LOPOCV)")
+        Trainer.train(dataset_type=self.DATASET, model_type=self.MODEL, signal_type=self.DOMAIN, window_length=self.WINDOW, data=data, labels=labels, groups=groups)
         print("TRAINING FINISHED")
 
         self.finished.emit()

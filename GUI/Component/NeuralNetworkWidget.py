@@ -1,3 +1,4 @@
+import Utils.Commons as cm
 from PyQt5.QtCore import pyqtSignal
 from PyQt5.QtWidgets import QComboBox
 from PyQt5.QtWidgets import QFrame
@@ -21,14 +22,7 @@ class NeuralNetworkWidget(QWidget):
 
         self.combo_box = QComboBox()
         self.combo_box.currentIndexChanged.connect(self.on_selected)
-        self.combo_box.addItems(
-            [
-                "Select Network",
-                "RNN",
-                "CNN",
-                "CRNN",
-            ]
-        )
+        self.combo_box.addItems(["Select Network"] + [model.name for model in cm.models()])
 
         self.custom_layout = QVBoxLayout()
         self.custom_layout.addWidget(self.separator)

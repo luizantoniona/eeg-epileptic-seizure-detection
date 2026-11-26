@@ -38,7 +38,8 @@ class DatabaseWidget(QWidget):
     def on_clicked(self):
         DatabaseConfiguration.configure()
         self.check_is_configured()
+        self.currentIndexChanged.emit()
 
     def check_is_configured(self):
-        self.configure_button.setEnabled(not DatabaseConfiguration.is_configured())
         self.checked = DatabaseConfiguration.is_configured()
+        self.configure_button.setEnabled(not self.checked)

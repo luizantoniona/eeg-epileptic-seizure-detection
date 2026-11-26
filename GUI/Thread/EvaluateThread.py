@@ -21,8 +21,10 @@ class EvaluateThread(QThread):
 
         try:
             model_evaluation.info()
+            model_evaluation.tuning()
             model_evaluation.samples()
             model_evaluation.report()
+            model_evaluation.patients_report()
 
         except:
             model_evaluation.info()
