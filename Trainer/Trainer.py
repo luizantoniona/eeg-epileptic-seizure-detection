@@ -58,13 +58,15 @@ RANDOM_SEED = 42
 
 class Trainer:
     @staticmethod
-    def tuning_patients(dataset_type: DatasetTypeEnum, groups) -> list:
+    def tuning_patients(dataset_type: DatasetTypeEnum) -> list:
         """
         Deterministic set of patients reserved for tuning, stratified by amount of data: patients are sorted by
         total seizure duration and every k-th one is taken (k = 1 / TUNING_PATIENT_FRACTION, i.e. the 5th, 10th, ...).
         A random draw could pick only small patients, leaving too few segments to tune the models.
-        The seizure duration does not depend on the window length, so the same patients are reserved for every
-        configuration and the LOPOCV results stay paired across windows.
+        The ranking uses every patient of the dataset (not only those with segments in `groups`), and the seizure
+        duration does not depend on the window length, so the same patients are reserved for every configuration.
+        (With 10 s windows a patient with very short seizures can have no balanced segment; ranking only the
+        patients present would shift the selection.)
         """
         seizure_seconds = {}
         for summary in Loader.load_anomalous_summaries(dataset_type=dataset_type):
@@ -72,8 +74,7 @@ class Trainer:
             duration = sum(end - start for start, end in zip(summary.start_occurrence, summary.end_occurrence))
             seizure_seconds[patient] = seizure_seconds.get(patient, 0) + duration
 
-        patients = sorted(str(p) for p in np.unique(groups))
-        ordered = sorted(patients, key=lambda p: (seizure_seconds[p], p))
+        ordered = sorted(seizure_seconds, key=lambda p: (seizure_seconds[p], p))
         step = int(round(1 / TUNING_PATIENT_FRACTION))
         return sorted(ordered[step - 1 :: step])
 
@@ -89,7 +90,7 @@ class Trainer:
                            and the folds of one configuration can be split across machines.
             tune_only: only run (or load) the hyperparameter tuning, without training any fold.
         """
-        tuning_patients = Trainer.tuning_patients(dataset_type, groups)
+        tuning_patients = Trainer.tuning_patients(dataset_type)
         evaluation_patients = sorted(p for p in np.unique(groups) if p not in tuning_patients)
         print(f"TUNING patients ({len(tuning_patients)}): {tuning_patients}")
         print(f"LOPOCV patients ({len(evaluation_patients)}): {evaluation_patients}")
