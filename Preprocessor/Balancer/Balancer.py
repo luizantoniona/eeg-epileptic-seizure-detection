@@ -1,5 +1,7 @@
 import numpy as np
 
+RANDOM_SEED = 42
+
 
 class Balancer:
     """
@@ -7,26 +9,38 @@ class Balancer:
     """
 
     @staticmethod
-    def balance(data, labels):
+    def balance(data, labels, groups):
         """
-        Function used to balance data and labels
+        Balance classes by random undersampling of the majority class, independently within each
+        patient (group), so every patient-wise test fold is balanced. A fixed seed makes the selection
+        reproducible across architectures, representations and windows.
+
+        Returns:
+            tuple: (data, labels, groups) balanced.
         """
+        rng = np.random.default_rng(RANDOM_SEED)
+
+        selected = []
+        for group in np.unique(groups):
+            group_indices = np.where(groups == group)[0]
+            selected.append(Balancer._balanced_indices(labels[group_indices], group_indices, rng))
+
+        selected = np.concatenate(selected)
+
+        return data[selected], labels[selected], groups[selected]
+
+    @staticmethod
+    def _balanced_indices(labels, indices, rng):
         unique_labels, counts = np.unique(labels, return_counts=True)
+
+        if len(unique_labels) < 2:
+            return np.array([], dtype=int)
 
         min_count = np.min(counts)
 
-        balanced_features = []
-        balanced_labels = []
-
+        selected = []
         for label in unique_labels:
-            indices = np.where(labels == label)[0]
+            label_indices = indices[labels == label]
+            selected.append(np.sort(rng.choice(label_indices, size=min_count, replace=False)))
 
-            selected_indices = np.random.choice(indices, size=min_count, replace=False)
-
-            balanced_features.extend(data[selected_indices])
-            balanced_labels.extend(labels[selected_indices])
-
-        balanced_features = np.array(balanced_features)
-        balanced_labels = np.array(balanced_labels)
-
-        return balanced_features, balanced_labels
+        return np.concatenate(selected)
