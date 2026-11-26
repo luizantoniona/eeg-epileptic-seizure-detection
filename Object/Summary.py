@@ -62,30 +62,31 @@ class Summary:
 
     def start_time_of_ocurrence(self, nr_seizure=0):
         """
-        Return the start time of a specific seizure.
+        Return the start time of a specific seizure (0-based index).
         """
-        if nr_seizure > self.nr_occurrence:
+        if nr_seizure >= self.nr_occurrence:
             return 0
         else:
-            return self.start_occurrence[nr_seizure - 1]
+            return self.start_occurrence[nr_seizure]
 
     def end_time_of_ocurrence(self, nr_seizure=0):
         """
-        Return the end time of a specific seizure.
+        Return the end time of a specific seizure (0-based index).
         """
-        if nr_seizure > self.nr_occurrence:
+        if nr_seizure >= self.nr_occurrence:
             return 0
         else:
-            return self.end_occurrence[nr_seizure - 1]
+            return self.end_occurrence[nr_seizure]
 
     def has_anomaly_in_interval(self, tmin, tmax) -> str:
         """
-        Check if there are anomaly in time interval.
+        Label of the window [tmin, tmax]: the disease type if it overlaps any seizure, including windows that contain
+        a whole seizure shorter than the window (e.g. 10 s windows); "normal" otherwise.
         """
         has_anomaly = "normal"
 
         for i in range(self.nr_occurrence):
-            if self.start_time_of_ocurrence(i) <= tmin < self.end_time_of_ocurrence(i) or self.start_time_of_ocurrence(i) < tmax <= self.end_time_of_ocurrence(i):
+            if tmin < self.end_time_of_ocurrence(i) and tmax > self.start_time_of_ocurrence(i):
                 has_anomaly = self.disease_type
 
         return has_anomaly
