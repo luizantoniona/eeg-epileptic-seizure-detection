@@ -130,41 +130,6 @@ class Preprocessor:
         return all_segmented_data, all_segmented_label, all_groups
 
     @staticmethod
-    def preprocess_with_size(dataset_type: DatasetTypeEnum, signal_type: SignalTypeEnum, model_type: NeuralNetworkTypeEnum, window_length: int, nr_files: int = 0):
-        """
-        Preprocess the data by loading, normalizing, balancing, and transposing it.
-
-        Args:
-            dataset_type (DatasetTypeEnum): Type of dataset to load.
-            signal_type (SignalTypeEnum): Type of signal to load.
-            model_type (NeuralNetworkTypeEnum): Type of neural network model to use for data adaptation.
-            window_length (int): Length of the window used for segmenting the data.
-            nr_files (int): Number of files to preprocess.
-
-        Returns:
-            tuple: Processed data, labels (1 = seizure) and patient groups.
-        """
-
-        mne.utils.set_log_level("CRITICAL")
-
-        summaries = Loader.load_anomalous_summaries(dataset_type=dataset_type)[0:nr_files]
-
-        Loader.load_segmented_data(summaries, signal_type=signal_type, window_length=window_length)
-
-        Normalizer.normalize(summaries=summaries)
-
-        data, labels, groups = Preprocessor.prepare(summaries=summaries)
-
-        del summaries
-        gc.collect()
-
-        data, labels, groups = Balancer.balance(data=data, labels=labels, groups=groups)
-
-        data = Transposer.transpose(signal_type=signal_type, model_type=model_type, data=data)
-
-        return data, labels, groups
-
-    @staticmethod
     def preprocess_with_file_name(dataset_type: DatasetTypeEnum, signal_type: SignalTypeEnum, model_type: NeuralNetworkTypeEnum, window_length: int, overlap_shift_size: int, file_name: str = ""):
         """
         Preprocess a single file by loading, normalizing and transposing it (no balancing).
