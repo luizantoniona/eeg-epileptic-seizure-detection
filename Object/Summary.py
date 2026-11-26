@@ -96,12 +96,14 @@ class Summary:
         """
         self.signal: Signal = SignalFactory.signal_by_type(signal_type, self.read_edf())
 
+        t_mins = []
         current_time = 0
         while current_time + window_length <= self.duration():
-            self.signal.generate_segmented_data(current_time, current_time + window_length)
+            t_mins.append(current_time)
             self.signal.label_segmented.append(self.has_anomaly_in_interval(current_time, current_time + window_length))
             current_time += overlap_shift_size
 
+        self.signal.generate_segmented_data_batch(t_mins, window_length)
         self.signal.delete_mne_data()
 
     def generate_segmented_data_around_seizures(self, signal_type: SignalTypeEnum, window_length: int, overlap_shift_size: int):
@@ -110,6 +112,7 @@ class Summary:
         """
         self.signal = SignalFactory.signal_by_type(signal_type, self.read_edf())
 
+        t_mins = []
         for ocurrence_index in range(self.nr_occurrence):
 
             start_occurrence_time = self.start_occurrence[ocurrence_index]
@@ -128,9 +131,12 @@ class Summary:
             current_time = fragment_start
 
             while current_time + window_length <= fragment_end:
-                self.signal.generate_segmented_data(current_time, current_time + window_length)
+                t_mins.append(current_time)
                 self.signal.label_segmented.append(self.has_anomaly_in_interval(current_time, current_time + window_length))
                 current_time += overlap_shift_size
+
+        # All windows of the file are computed together (vectorized when the signal type supports it)
+        self.signal.generate_segmented_data_batch(t_mins, window_length)
 
         self.signal.data_segmented = np.array(self.signal.data_segmented) if self.signal.data_segmented else None
         self.signal.label_segmented = np.array(self.signal.label_segmented) if self.signal.label_segmented else None
