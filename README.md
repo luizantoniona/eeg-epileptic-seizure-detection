@@ -235,11 +235,11 @@ Used to store the evaluation of each trained model on each test patient (one row
 
 - **Data split (by patient):** All segments of a patient always belong to the same subset, so overlapping windows are never shared between subsets.
 
-  - **Tuning patients:** 20% of the patients (fixed seed, the same for every configuration) are reserved exclusively for hyperparameter tuning, split by patient into 80% for training and 20% for validation.
+  - **Tuning patients:** 20% of the patients (sorted by total seizure duration, every fifth one; the same for every configuration) are reserved exclusively for hyperparameter tuning. Each candidate is evaluated with leave-one-patient-out over these patients (each one is the validation patient once, the others are used for training).
 
   - **LOPOCV:** For each remaining patient, a model is trained and tested on that patient, which is never seen during tuning or training. The other patients are split by patient into 80% for training and 20% for validation.
 
-- **Hyperparameter tuning:** Bayesian optimization (Keras Tuner) on the tuning patients, once per configuration.
+- **Hyperparameter tuning:** Bayesian optimization (Keras Tuner) on the tuning patients, once per configuration; each trial is scored by the mean, over the tuning folds, of the lowest validation loss reached in each fold.
 
 - **Training:** Training on the training patients of each fold, with the validation patients used for early stopping and best-weight selection.
 

@@ -4,9 +4,10 @@ Module: Trainer
 Patient-independent evaluation with leave-one-patient-out cross-validation (LOPOCV).
 
 1) Tuning patients (patient-wise version of the original "20% of the dataset reserved for tuning"):
-   ~20% of the patients are drawn once (fixed seed, identical for every configuration) and used
-   EXCLUSIVELY for hyperparameter tuning (Keras Tuner, Bayesian optimization), split 80/20 by patient
-   into tuning-train / tuning-validation. Tuning runs once per configuration.
+   ~20% of the patients are selected once (deterministic rule, identical for every configuration) and used
+   EXCLUSIVELY for hyperparameter tuning (Keras Tuner, Bayesian optimization). Each trial is evaluated with
+   leave-one-patient-out over the tuning patients (each one is the validation patient once, the others are
+   the training patients) and scored by the mean validation loss. Tuning runs once per configuration.
 2) LOPOCV on the remaining patients. For each patient P:
     - test set: all segments of patient P (never seen during tuning or training);
     - the other evaluation patients are split BY PATIENT into training and validation patients;
@@ -37,6 +38,7 @@ from Metric.Metric import Metric
 from Object.Signal.SignalTypeEnum import SignalTypeEnum
 from Preprocessor.Loader.Loader import Loader
 from Preprocessor.Preprocessor import patient_id
+from Trainer.PatientCVTuner import PatientCVTuner
 
 NR_EPOCHS = 100
 BATCH_SIZE = 16
@@ -217,7 +219,8 @@ class Trainer:
     @staticmethod
     def tune_once(dataset_type: DatasetTypeEnum, model_type: NeuralNetworkTypeEnum, signal_type: SignalTypeEnum, window_length: int, data, labels, groups, tuning_index):
         """
-        Hyperparameter search on the reserved tuning patients only (split 80/20 by patient). Runs once per configuration:
+        Hyperparameter search on the reserved tuning patients only, each trial scored by leave-one-patient-out over
+        those patients (see PatientCVTuner). Runs once per configuration:
         when best_hyperparameters.json already exists (e.g. copied from the machine that ran the tuning), it is loaded
         instead, so folds run on different machines use the same hyperparameters. An interrupted search is resumed
         from the tuner directory (the time of the interrupted part is not recorded).
@@ -229,17 +232,15 @@ class Trainer:
             print(f"USING SAVED HYPERPARAMETERS: {hps_file}")
             return Trainer.hyperparameters_from_values(saved["hyperparameters"])
 
-        tuning_train_index, tuning_val_index = Trainer.split_validation_patients(groups, tuning_index)
-        print(f"TUNING train patients: {sorted(np.unique(groups[tuning_train_index]))} | val patients: {sorted(np.unique(groups[tuning_val_index]))}")
+        folds = {}
+        for patient in sorted(np.unique(groups[tuning_index])):
+            is_validation = groups[tuning_index] == patient
+            folds[str(patient)] = (tuning_index[~is_validation], tuning_index[is_validation])
+            print(f"TUNING fold {patient}: {int((~is_validation).sum())} training / {int(is_validation.sum())} validation segments")
 
         keras.utils.set_random_seed(RANDOM_SEED)
         start = time.perf_counter()
-        best_hps = Trainer.optimize_hyperparameters(
-            dataset_type, model_type, signal_type, window_length,
-            data[tuning_train_index], labels[tuning_train_index],
-            data[tuning_val_index], labels[tuning_val_index],
-            "tuning",
-        )
+        best_hps = Trainer.optimize_hyperparameters(dataset_type, model_type, signal_type, window_length, data, labels, folds, "tuning_lopo")
         tuning_seconds = time.perf_counter() - start
 
         os.makedirs(os.path.dirname(hps_file), exist_ok=True)
@@ -247,10 +248,8 @@ class Trainer:
             json.dump(
                 {
                     "tuning_patients": sorted(str(p) for p in np.unique(groups[tuning_index])),
-                    "tuning_train_patients": sorted(str(p) for p in np.unique(groups[tuning_train_index])),
-                    "tuning_validation_patients": sorted(str(p) for p in np.unique(groups[tuning_val_index])),
-                    "tuning_train_segments": int(len(tuning_train_index)),
-                    "tuning_validation_segments": int(len(tuning_val_index)),
+                    "tuning_scheme": "leave-one-patient-out over the tuning patients; score = mean best validation loss",
+                    "tuning_folds": {patient: {"train_segments": int(len(train)), "validation_segments": int(len(val))} for patient, (train, val) in folds.items()},
                     "tuning_seconds": round(tuning_seconds, 3),
                     "machine": Trainer.machine_info(),
                     "hyperparameters": best_hps.values,
@@ -287,18 +286,18 @@ class Trainer:
         return {"host": platform.node(), "gpu": gpu}
 
     @staticmethod
-    def optimize_hyperparameters(dataset_type: DatasetTypeEnum, model_type: NeuralNetworkTypeEnum, signal_type: SignalTypeEnum, window_length: int, data_train, labels_train, data_val, labels_val, fold_name: str):
+    def optimize_hyperparameters(dataset_type: DatasetTypeEnum, model_type: NeuralNetworkTypeEnum, signal_type: SignalTypeEnum, window_length: int, data, labels, folds: dict, fold_name: str):
         """
-        Bayesian hyperparameter search (Keras Tuner) with the given training/validation sets.
+        Bayesian hyperparameter search (Keras Tuner); folds maps each validation patient to (train_index, val_index).
         """
 
         def build(hp):
-            neural_network_model = NNModelFactory.model_by_type(model_type, signal_type, data_train[0].shape, window_length)
+            neural_network_model = NNModelFactory.model_by_type(model_type, signal_type, data[0].shape, window_length)
             neural_network_model.construct_model(hp)
             neural_network_model.compile(hp)
             return neural_network_model.model
 
-        tuner = kt.BayesianOptimization(
+        tuner = PatientCVTuner(
             build,
             # val_loss is continuous: it still ranks trials when every candidate's accuracy is near chance
             objective=kt.Objective("val_loss", direction="min"),
@@ -315,14 +314,7 @@ class Trainer:
 
         while not success and attempts < max_attempts:
             try:
-                tuner.search(
-                    data_train,
-                    labels_train,
-                    epochs=TUNER_EPOCHS,
-                    batch_size=BATCH_SIZE,
-                    validation_data=(data_val, labels_val),
-                    callbacks=Trainer.early_stopping(EARLY_STOPPING_PATIENCE),
-                )
+                tuner.search(data, labels, folds=folds, epochs=TUNER_EPOCHS, batch_size=BATCH_SIZE, callbacks=Trainer.early_stopping(EARLY_STOPPING_PATIENCE))
                 success = True
 
             except Exception as e:
