@@ -10,4 +10,4 @@ def configure():
 
 def is_configured() -> bool:
     database = Database()
-    return database.verify_table("summary_info") and database.verify_table("metrics_patient_info")
+    return bool(database.verify_table("summary_info")) and bool(database.verify_table("metrics_patient_info"))

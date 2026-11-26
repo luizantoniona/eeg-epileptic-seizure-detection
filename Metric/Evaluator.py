@@ -1,5 +1,8 @@
+import json
+import os
 from statistics import mean
 from statistics import pstdev
+import Utils.Commons as cm
 from Database.DatabaseMetrics import DatabaseMetrics
 from Metric.Evaluation import Evaluation
 import Metric.EvaluatorConverter as Converter
@@ -78,4 +81,31 @@ class Evaluator:
         if self.auc:
             print(f"[AUC]: {mean(self.auc):.4f} ± {pstdev(self.auc):.4f}")
         print(f"[N TEST PATIENTS]: {len(self.evaluations)}")
+        print("------------------------------------")
+
+    def tuning(self):
+        """
+        Print the patients reserved for tuning and the selected hyperparameters (saved by the Trainer).
+        """
+        path = f"{cm.lopo_dir('Hyperparameters', self.dataset_name, self.model_data_domain, self.model_name, self.window_length)}/best_hyperparameters.json"
+        print("[TUNING]")
+        if not os.path.exists(path):
+            print("[NOT AVAILABLE]")
+        else:
+            with open(path) as f:
+                tuning = json.load(f)
+            print(f"[TUNING PATIENTS]: {', '.join(tuning['tuning_patients'])}")
+            for name, value in tuning["hyperparameters"].items():
+                print(f"[{name}]: {value}")
+        print("------------------------------------")
+
+    def patients_report(self):
+        """
+        Print the metrics of each test patient.
+        """
+        print("[RESULTS PER TEST PATIENT]")
+        print("Patient | Acc | Sen | Spe | AUC")
+        for evaluation in self.evaluations:
+            auc = f"{evaluation.auc:.4f}" if evaluation.auc is not None else "-"
+            print(f"{evaluation.test_patient} | {evaluation.accuracy * 100:.2f} | {evaluation.sensitivity * 100:.2f} | {evaluation.specificity * 100:.2f} | {auc}")
         print("------------------------------------")
