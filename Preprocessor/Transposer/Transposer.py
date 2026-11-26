@@ -1,6 +1,7 @@
 import numpy as np
 from IA.NeuralNetworkTypeEnum import NeuralNetworkTypeEnum
 from Object.Signal.SignalTypeEnum import SignalTypeEnum
+from Object.Signal.TimeFrequency.DWTSignal import DWTSignal
 
 
 class Transposer:
@@ -16,7 +17,7 @@ class Transposer:
         - data: Data to be transposed (typically a NumPy array or similar structure).
         """
 
-        if signal_type == SignalTypeEnum.Time or signal_type == SignalTypeEnum.DWT:
+        if signal_type == SignalTypeEnum.Time:
             data = np.transpose(data, axes=(0, 2, 1))
 
             if model_type != NeuralNetworkTypeEnum.RNN:
@@ -33,6 +34,10 @@ class Transposer:
 
         elif signal_type == SignalTypeEnum.Spectrogram:
             data = np.transpose(data, axes=(0, 3, 2, 1))
+
+        elif signal_type == SignalTypeEnum.DWT:
+            # (segments, channels, coefficients) -> (segments, steps, sub-bands, channels), as the spectrogram
+            data = DWTSignal.to_grid(data)
 
         else:
             print("TRANSPOSER - Não implementado")
