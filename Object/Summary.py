@@ -107,34 +107,46 @@ class Summary:
         self.signal.generate_segmented_data_batch(t_mins, window_length)
         self.signal.delete_mne_data()
 
+    def windows_around_seizures(self, window_length: int, overlap_shift_size: int) -> tuple[list, list]:
+        """
+        Start times and labels of the windows of the fragment around each seizure (no signal is read).
+
+        The fragment is the seizure plus a margin of half its duration on each side, extended by
+        (window_length - overlap_shift_size) seconds: windows that touch the seizure are labeled as seizure
+        (edge windows), so without the extension longer windows would leave fewer normal windows around each
+        seizure (e.g. none for seizures shorter than about twice a 10 s window). With the extension every
+        window length keeps about half the seizure duration of normal windows on each side; for 1 s windows
+        with 1 s shift the margin is unchanged.
+        """
+        t_mins = []
+        labels = []
+        for ocurrence_index in range(self.nr_occurrence):
+
+            start_occurrence_time = self.start_occurrence[ocurrence_index]
+            end_occurrence_time = self.end_occurrence[ocurrence_index]
+            seizure_duration = end_occurrence_time - start_occurrence_time
+            margin = int(seizure_duration / 2) + window_length - overlap_shift_size
+
+            fragment_start = max(start_occurrence_time - margin, 0)
+            fragment_end = min(end_occurrence_time + margin, self.duration())
+
+            current_time = fragment_start
+
+            while current_time + window_length <= fragment_end:
+                t_mins.append(current_time)
+                labels.append(self.has_anomaly_in_interval(current_time, current_time + window_length))
+                current_time += overlap_shift_size
+
+        return t_mins, labels
+
     def generate_segmented_data_around_seizures(self, signal_type: SignalTypeEnum, window_length: int, overlap_shift_size: int):
         """
         Generate segmented data based on type and a specified time window around disease ocurrence.
         """
         self.signal = SignalFactory.signal_by_type(signal_type, self.read_edf())
 
-        t_mins = []
-        for ocurrence_index in range(self.nr_occurrence):
-
-            start_occurrence_time = self.start_occurrence[ocurrence_index]
-            end_occurrence_time = self.end_occurrence[ocurrence_index]
-            seizure_duration = end_occurrence_time - start_occurrence_time
-
-            fragment_start = start_occurrence_time - int(seizure_duration / 2)
-            fragment_end = end_occurrence_time + int(seizure_duration / 2)
-
-            if fragment_start <= 0:
-                fragment_start = 0
-
-            if fragment_end > self.duration():
-                fragment_end = self.duration()
-
-            current_time = fragment_start
-
-            while current_time + window_length <= fragment_end:
-                t_mins.append(current_time)
-                self.signal.label_segmented.append(self.has_anomaly_in_interval(current_time, current_time + window_length))
-                current_time += overlap_shift_size
+        t_mins, labels = self.windows_around_seizures(window_length, overlap_shift_size)
+        self.signal.label_segmented.extend(labels)
 
         # All windows of the file are computed together (vectorized when the signal type supports it)
         self.signal.generate_segmented_data_batch(t_mins, window_length)
