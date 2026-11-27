@@ -239,7 +239,7 @@ Used to store the evaluation of each trained model on each test patient (one row
 
   - **LOPOCV:** For each remaining patient, a model is trained and tested on that patient, which is never seen during tuning or training. The other patients are split by patient into 80% for training and 20% for validation.
 
-- **Hyperparameter tuning:** Bayesian optimization (Keras Tuner) on the tuning patients, once per configuration; each trial is scored by the mean, over the tuning folds, of the lowest validation loss reached in each fold.
+- **Hyperparameter tuning:** Bayesian optimization (Keras Tuner; 25 trials, the first 15 drawn at random and the remaining 10 proposed by the Gaussian process) on the tuning patients, once per configuration; each trial is scored by the mean, over the tuning folds, of the lowest validation loss reached in each fold.
 
 - **Training:** Training on the training patients of each fold, with the validation patients used for early stopping and best-weight selection.
 

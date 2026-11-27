@@ -5,7 +5,8 @@ Patient-independent evaluation with leave-one-patient-out cross-validation (LOPO
 
 1) Tuning patients (patient-wise version of the original "20% of the dataset reserved for tuning"):
    ~20% of the patients are selected once (deterministic rule, identical for every configuration) and used
-   EXCLUSIVELY for hyperparameter tuning (Keras Tuner, Bayesian optimization). Each trial is evaluated with
+   EXCLUSIVELY for hyperparameter tuning (Keras Tuner, Bayesian optimization: 15 random trials, then 10
+   trials proposed by the Gaussian process). Each trial is evaluated with
    leave-one-patient-out over the tuning patients (each one is the validation patient once, the others are
    the training patients) and scored by the mean validation loss. Tuning runs once per configuration.
 2) LOPOCV on the remaining patients. For each patient P:
@@ -43,8 +44,12 @@ from Trainer.PatientCVTuner import PatientCVTuner
 NR_EPOCHS = 100
 BATCH_SIZE = 16
 
-TUNER_MAX_TRIALS = 20
+TUNER_MAX_TRIALS = 25
+# Random trials before the Gaussian process guides the search (the Keras Tuner default, 3 x the number of
+# hyperparameters, would exceed TUNER_MAX_TRIALS and turn the whole search into random sampling).
+TUNER_INITIAL_POINTS = 15
 TUNER_EPOCHS = 50
+TUNER_PROJECT = "tuning_bo"
 
 # Early stopping on validation loss (validation PATIENTS), same patience in tuning and final training.
 EARLY_STOPPING_PATIENCE = 10
@@ -240,7 +245,7 @@ class Trainer:
 
         keras.utils.set_random_seed(RANDOM_SEED)
         start = time.perf_counter()
-        best_hps = Trainer.optimize_hyperparameters(dataset_type, model_type, signal_type, window_length, data, labels, folds, "tuning_lopo")
+        best_hps = Trainer.optimize_hyperparameters(dataset_type, model_type, signal_type, window_length, data, labels, folds, TUNER_PROJECT)
         tuning_seconds = time.perf_counter() - start
 
         os.makedirs(os.path.dirname(hps_file), exist_ok=True)
@@ -249,6 +254,7 @@ class Trainer:
                 {
                     "tuning_patients": sorted(str(p) for p in np.unique(groups[tuning_index])),
                     "tuning_scheme": "leave-one-patient-out over the tuning patients; score = mean best validation loss",
+                    "tuning_search": {"method": "Bayesian optimization (Gaussian process)", "trials": TUNER_MAX_TRIALS, "initial_random_trials": TUNER_INITIAL_POINTS, "seed": RANDOM_SEED},
                     "tuning_folds": {patient: {"train_segments": int(len(train)), "validation_segments": int(len(val))} for patient, (train, val) in folds.items()},
                     "tuning_seconds": round(tuning_seconds, 3),
                     "machine": Trainer.machine_info(),
@@ -288,7 +294,8 @@ class Trainer:
     @staticmethod
     def optimize_hyperparameters(dataset_type: DatasetTypeEnum, model_type: NeuralNetworkTypeEnum, signal_type: SignalTypeEnum, window_length: int, data, labels, folds: dict, fold_name: str):
         """
-        Bayesian hyperparameter search (Keras Tuner); folds maps each validation patient to (train_index, val_index).
+        Bayesian hyperparameter search (Keras Tuner): TUNER_INITIAL_POINTS random trials, then trials proposed by the
+        Gaussian process, up to TUNER_MAX_TRIALS. folds maps each validation patient to (train_index, val_index).
         """
 
         def build(hp):
@@ -302,6 +309,7 @@ class Trainer:
             # val_loss is continuous: it still ranks trials when every candidate's accuracy is near chance
             objective=kt.Objective("val_loss", direction="min"),
             max_trials=TUNER_MAX_TRIALS,
+            num_initial_points=TUNER_INITIAL_POINTS,
             max_consecutive_failed_trials=2,
             seed=RANDOM_SEED,
             directory="data/Tuner",
