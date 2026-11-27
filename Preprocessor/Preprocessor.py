@@ -86,6 +86,11 @@ class Preprocessor:
             np.save(f"{cache_dir}/data.npy", data)
             np.save(f"{cache_dir}/labels.npy", labels)
             np.save(f"{cache_dir}/groups.npy", groups)  # saved last: marks the cache as complete
+            # Free the computed array and use the saved one memory-mapped, as on later calls: otherwise the whole
+            # array stays in RAM for the rest of the run (every architecture of this representation and window).
+            del data
+            gc.collect()
+            data = np.load(f"{cache_dir}/data.npy", mmap_mode="r")
 
         return data, labels, groups
 
