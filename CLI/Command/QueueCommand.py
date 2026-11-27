@@ -63,16 +63,6 @@ class QueueCommand:
         return confirmed
 
     @staticmethod
-    def describe_running() -> str:
-        item = Queue.running()
-        if item is None:
-            return "no queue item is running"
-        elapsed = ""
-        if Process.is_same(item.pid, item.process_start, item.host):
-            elapsed = f", running for {int(Process.elapsed_seconds(item.process_start) // 60)} min"
-        return f"item {item.id} ({item.label()}) pid {item.pid} on {item.host}{elapsed}"
-
-    @staticmethod
     def execute(args: argparse.Namespace):
         try:
             QueueCommand.dispatch(args)
@@ -102,5 +92,5 @@ class QueueCommand:
                 print(QueueRunner.stop_external(args.pid))
         elif args.action in ("stop", "skip"):
             what = "stop it and the runner" if args.action == "stop" else "interrupt it and move it to the end of the queue"
-            if QueueCommand.confirm(f"{QueueCommand.describe_running()}: {what}?", args.yes):
+            if QueueCommand.confirm(f"{QueueRunner.describe_running()}: {what}?", args.yes):
                 print(QueueRunner.stop_current(args.action))

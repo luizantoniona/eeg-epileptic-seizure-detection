@@ -6,9 +6,9 @@ This project focuses on the detection of epileptic seizures in EEG data using va
 
 - [Releases and Publications](#releases-and-publications)
 - [Packages](#packages)
-- [Graphical Application](#graphical-application)
-- [Main Scripts](#main-scripts)
+- [Command-Line Interface](#command-line-interface)
 - [Running the Experiments](#running-the-experiments)
+- [Graphical Application](#graphical-application)
 - [Datasets](#datasets)
 - [Database](#database)
 - [Preprocessing](#preprocessing)
@@ -84,15 +84,6 @@ The following Python libraries were used in this project (see `requirements.txt`
 
 On Linux, `requirements.txt` installs TensorFlow with CUDA support (`tensorflow[and-cuda]`). For GPU training on Windows, use WSL2 (Ubuntu), since native Windows TensorFlow has no GPU support since version 2.11.
 
-## Graphical Application
-
-The graphical application is developed using `PyQt` and provides an interface for users to interact with the EEG data, visualize results, and configure model parameters.
-
-To run:
-```
-python3 main.py
-```
-
 ## Command-Line Interface
 
 All tasks run through a single entry point, `python3 cli.py <command>` (`python3 cli.py <command> --help` describes each one):
@@ -104,8 +95,6 @@ All tasks run through a single entry point, `python3 cli.py <command>` (`python3
 | `queue` | Experiment queue: configurations run one at a time in a background process (`add`, `list`, `remove`, `start`, `stop`, `skip`). |
 | `status` | Queue runner, training in progress (model, tuning trial or LOPOCV fold, epoch), errors, pending and finished items. |
 | `collect` | Rebuilds the per-patient metrics table from the saved predictions, merging results produced on different machines. |
-
-The **[ROC Curves](https://github.com/luizantoniona/eeg-epileptic-seizure-detection/blob/main/utils_roc.py)** script plots ROC curves from out-of-fold predictions (each segment scored by a model that never saw its patient).
 
 ## Running the Experiments
 
@@ -143,6 +132,30 @@ python3 cli.py collect
 ```
 
 The tuning patients and the training/validation split of each fold are deterministic, so the folds of one configuration can be split across machines (sharing the same `best_hyperparameters.json`, e.g. after `train --tune-only` on one machine) and still use the same data splits.
+
+## Graphical Application
+
+The graphical application is developed using `PyQt` (Linux or WSL) and works on the same queue as the command-line interface:
+
+- **Dataset:** database and dataset status, and their configuration (download).
+- **Queue:** adds configurations (representation, window and architectures), removes items, starts the runner, and stops or skips the current item after a confirmation.
+- **Progress:** training in progress (tuning trial or LOPOCV fold, epoch, errors and the last lines of the log) and training processes started outside the queue.
+
+<p align="center">
+  <img width="32%" alt="Dataset tab: database and dataset configuration status" src="https://github.com/user-attachments/assets/7447492a-c527-4150-b7e8-82c88bb68d75" />
+  <img width="32%" alt="Queue tab: configurations to add, queue items and runner controls" src="https://github.com/user-attachments/assets/1622ff57-d457-4e48-b052-3f6f21134937" />
+  <img width="32%" alt="Progress tab: tuning trial and inner fold progress, current epoch and the last lines of the training log" src="https://github.com/user-attachments/assets/61f91f98-7cab-4749-aea7-110a8ce151e2" />
+</p>
+
+Training always runs in the queue's background process, so closing the application does not stop it. To run (from the repository root):
+```
+python3 main.py
+```
+On Ubuntu without a desktop environment (e.g. WSL), Qt needs these X11 libraries:
+```
+sudo apt install -y libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0
+```
+Alternatively, without installing them, use Wayland: `QT_QPA_PLATFORM=wayland python3 main.py`.
 
 ## Datasets
 

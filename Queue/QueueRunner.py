@@ -166,6 +166,19 @@ class QueueRunner:
         return False
 
     @staticmethod
+    def describe_running() -> str:
+        """
+        One-line description of the running item (shown before stopping it).
+        """
+        item = Queue.running()
+        if item is None:
+            return "no queue item is running"
+        elapsed = ""
+        if Process.is_same(item.pid, item.process_start, item.host):
+            elapsed = f", running for {Process.elapsed_text(item.process_start)}"
+        return f"item {item.id} ({item.label()}) pid {item.pid} on {item.host}{elapsed}"
+
+    @staticmethod
     def request_stop_after_current() -> str:
         if not QueueRunner.info():
             return "no runner active"

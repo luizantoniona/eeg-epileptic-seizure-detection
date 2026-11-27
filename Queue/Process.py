@@ -53,6 +53,13 @@ class Process:
         return uptime - start_time / os.sysconf("SC_CLK_TCK")
 
     @staticmethod
+    def elapsed_text(start_time: int | None) -> str:
+        if start_time is None:
+            return "?"
+        seconds = int(Process.elapsed_seconds(start_time))
+        return f"{seconds // 3600}h{seconds % 3600 // 60:02d}m"
+
+    @staticmethod
     def training_processes() -> list[int]:
         """
         Pids of the training processes running on this machine (started by the queue or by hand).

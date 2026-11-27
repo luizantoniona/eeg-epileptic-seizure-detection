@@ -27,6 +27,8 @@ class DatabaseWidget(QWidget):
         self.custom_layout = QVBoxLayout()
         self.custom_layout.addWidget(self.separator)
         self.custom_layout.addWidget(self.label)
+        self.status_label = QLabel()
+        self.custom_layout.addWidget(self.status_label)
         self.custom_layout.addWidget(self.configure_button)
         self.setLayout(self.custom_layout)
 
@@ -43,3 +45,4 @@ class DatabaseWidget(QWidget):
     def check_is_configured(self):
         self.checked = DatabaseConfiguration.is_configured()
         self.configure_button.setEnabled(not self.checked)
+        self.status_label.setText("CONFIGURED" if self.checked else "NOT CONFIGURED")

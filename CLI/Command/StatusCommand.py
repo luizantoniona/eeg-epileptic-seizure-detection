@@ -22,11 +22,6 @@ class StatusCommand:
         parser.add_argument("--all", action="store_true", help=f"show every finished item (default: last {DONE_SHOWN})")
 
     @staticmethod
-    def minutes(start_time: int) -> str:
-        seconds = int(Process.elapsed_seconds(start_time))
-        return f"{seconds // 3600}h{seconds % 3600 // 60:02d}m"
-
-    @staticmethod
     def execute(args: argparse.Namespace):
         QueueRunner.recover()
         items = Queue.load()
@@ -39,7 +34,7 @@ class StatusCommand:
         item = next((i for i in items if i.status == "running"), None)
         errors = []
         if item:
-            elapsed = StatusCommand.minutes(item.process_start) if Process.is_same(item.pid, item.process_start, item.host) else "?"
+            elapsed = Process.elapsed_text(item.process_start) if Process.is_same(item.pid, item.process_start, item.host) else "?"
             print(f"Item:     {item.id} · {item.domain} · {item.window} s · models: {' '.join(item.models)} (pid {item.pid} on {item.host}, {elapsed})")
             progress = Progress.read(item.log, item.domain, item.window, item.models)
             errors = progress["errors"]
