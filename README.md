@@ -8,6 +8,7 @@ This project focuses on the detection of epileptic seizures in EEG data using va
 - [Packages](#packages)
 - [Command-Line Interface](#command-line-interface)
 - [Running the Experiments](#running-the-experiments)
+- [Running on Google Colab](#running-on-google-colab)
 - [Graphical Application](#graphical-application)
 - [Datasets](#datasets)
 - [Database](#database)
@@ -143,6 +144,19 @@ python3 cli.py collect
    `collect` reads every `data/Predictions/{dataset}/{representation}/{model}/{window}/{patient}.npz` and writes one row per fold (`INSERT OR REPLACE`, keyed by dataset, model, representation, window and patient), so it can be run any number of times. It does not delete rows: a fold whose `.npz` was removed keeps its row until the table is cleared. Metrics are always recomputed from the predictions, so results from any machine are computed the same way.
 
 The tuning patients and the training/validation split of each fold are deterministic, so the folds of one configuration can be split across machines (sharing the same `best_hyperparameters.json`, e.g. after `train --tune-only` on one machine) and still use the same data splits.
+
+## Running on Google Colab
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/luizantoniona/eeg-epileptic-seizure-detection/blob/main/Notebooks/ColabExperiments.ipynb)
+
+[`Notebooks/ColabExperiments.ipynb`](Notebooks/ColabExperiments.ipynb) runs whole configurations (tuning and every fold) on a Colab GPU with the same code as `cli.py train`, so it can be used without a local GPU or as an extra machine. Each cell is described in the notebook; in short:
+
+- **Results are kept on Google Drive** (`Predictions`, `Hyperparameters`, `Models`, `Tuner`, `logs`), so nothing is lost when the session ends; the EEG files, the preprocessing cache and the Python environment stay on the session's local disk.
+- **Download session** (once, CPU runtime): downloads the dataset and stores a copy on Drive. **Training sessions** (GPU + High-RAM runtime): extract that copy and train the configuration chosen in the first cell.
+- **Same environment as the local runs:** the code is checked out at a fixed commit, and a Python 3.12 environment with the pinned versions of `requirements.txt` is created with `uv`, whatever Python version Colab ships.
+- **Resumable:** if the session drops, running the cells again reloads the finished tuning trials, the saved hyperparameters and the finished folds.
+
+To merge the Colab results with those of another machine, download `Predictions` and `Hyperparameters` (and `Models`, if needed) from Drive, copy them into that machine's `data/` without overwriting existing files, and run `python3 cli.py collect` (see step 6 above). Run each configuration on a single machine.
 
 ## Graphical Application
 
