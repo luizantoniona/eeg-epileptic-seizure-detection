@@ -105,6 +105,10 @@ cd eeg-epileptic-seizure-detection
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 ```
+**In every new terminal**, go to the repository folder and activate the virtual environment before running `cli.py` or `main.py`:
+```
+cd eeg-epileptic-seizure-detection && source venv/bin/activate
+```
 2. **Download the dataset and create the database** (CHB-MIT files with seizures, about 8 GB, in `data/`):
 ```
 python3 cli.py configure
