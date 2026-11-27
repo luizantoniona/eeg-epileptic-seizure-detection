@@ -15,7 +15,7 @@ class Evaluator:
     """
     Class: Evaluator
 
-    Loads leave-one-patient-out results (one evaluation per test patient, ordered by patient,
+    Loads the results of one configuration (one evaluation per test patient, ordered by patient,
     so lists from different configurations are paired by patient).
     """
 
@@ -87,7 +87,7 @@ class Evaluator:
         """
         Print the patients reserved for tuning and the selected hyperparameters (saved by the Trainer).
         """
-        path = f"{cm.lopo_dir('Hyperparameters', self.dataset_name, self.model_data_domain, self.model_name, self.window_length)}/best_hyperparameters.json"
+        path = f"{cm.output_dir('Hyperparameters', self.dataset_name, self.model_data_domain, self.model_name, self.window_length)}/best_hyperparameters.json"
         print("[TUNING]")
         if not os.path.exists(path):
             print("[NOT AVAILABLE]")

@@ -128,12 +128,19 @@ python3 cli.py queue stop                                 # stops the current it
 ```
 The queue state is kept in `data/Queue/` and its events in `data/logs/queue.log`; one runner and one training process run at a time per machine.
 
-5. **Hyperparameters:** tuning runs once per configuration on the reserved tuning patients and is saved in `data/Hyperparameters/LOPO/{dataset}/{representation}/{model}/{window}/best_hyperparameters.json`. To reuse a tuning already run on another machine, copy that file to the same path; it is loaded instead of tuning again.
+5. **Hyperparameters:** tuning runs once per configuration on the reserved tuning patients and is saved in `data/Hyperparameters/{dataset}/{representation}/{model}/{window}/best_hyperparameters.json`. To reuse a tuning already run on another machine, copy that file to the same path; it is loaded instead of tuning again.
 
-6. **Merge results from several machines:** copy each machine's `data/Predictions/` into the same folder and run:
+6. **Merge results from several machines.** Each finished fold writes its metrics to the local database (`data/eeg_data.db`, table `metrics_patient_info`) and saves its predictions in `data/Predictions/`. To gather results produced elsewhere, copy the other machine's folders into the same paths here, without overwriting existing files:
+   - `data/Predictions/` (required): `{patient}.npz` (true labels, probabilities, predictions) and `{patient}.json` (times, epochs, GPU memory, machine);
+   - `data/Hyperparameters/` (required): `best_hyperparameters.json` (tuning patients, search, time, selected hyperparameters);
+   - `data/Models/` (optional): `{patient}.keras`, needed only to run the models again (e.g. error analysis);
+   - `data/Tuner/` is not needed (it only lets an interrupted tuning resume).
+
+   Then rebuild the metrics table:
 ```
 python3 cli.py collect
 ```
+   `collect` reads every `data/Predictions/{dataset}/{representation}/{model}/{window}/{patient}.npz` and writes one row per fold (`INSERT OR REPLACE`, keyed by dataset, model, representation, window and patient), so it can be run any number of times. It does not delete rows: a fold whose `.npz` was removed keeps its row until the table is cleared. Metrics are always recomputed from the predictions, so results from any machine are computed the same way.
 
 The tuning patients and the training/validation split of each fold are deterministic, so the folds of one configuration can be split across machines (sharing the same `best_hyperparameters.json`, e.g. after `train --tune-only` on one machine) and still use the same data splits.
 

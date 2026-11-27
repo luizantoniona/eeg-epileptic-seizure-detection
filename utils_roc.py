@@ -1,5 +1,6 @@
 import glob
 import numpy as np
+import Utils.Commons as cm
 from Dataset.DatasetTypeEnum import dataset_enum_by_name
 from IA.NeuralNetworkTypeEnum import neural_network_enum_by_name
 from Object.Signal.SignalTypeEnum import signal_enum_by_name
@@ -16,7 +17,7 @@ colors = ["r", "g", "b", "y"]
 plotter = ROCPlotter()
 
 for window, color in zip(windows, colors):
-    files = sorted(glob.glob(f"data/Predictions/LOPO/{DATASET.name}/{DOMAIN.name}/{MODEL.name}/{window}/*.npz"))
+    files = sorted(glob.glob(f"{cm.output_dir('Predictions', DATASET.name, DOMAIN.name, MODEL.name, window)}/*.npz"))
 
     if not files:
         print(f"No predictions found for {MODEL.name}, {DOMAIN.name}, window size {window}")

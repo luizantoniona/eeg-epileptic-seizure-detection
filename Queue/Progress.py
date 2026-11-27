@@ -86,7 +86,7 @@ class Progress:
 
         folds = re.findall(r"===== FOLD \(test patient\) (\w+) =====", section)
         if folds:
-            directory = cm.lopo_dir("Predictions", cm.datasets().name, domain, model, window)
+            directory = cm.output_dir("Predictions", cm.datasets().name, domain, model, window)
             progress["phase"] = "folds"
             progress["folds_done"] = len(glob.glob(f"{directory}/*.npz"))
             progress["folds_total"] = EXPECTED_FOLDS.get(window)

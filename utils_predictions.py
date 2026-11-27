@@ -1,6 +1,7 @@
 import mne
 import numpy as np
 import matplotlib.pyplot as plt
+import Utils.Commons as cm
 from IA.NNBase import NNBase
 from Preprocessor.Preprocessor import Preprocessor
 from Dataset.DatasetTypeEnum import dataset_enum_by_name
@@ -53,7 +54,7 @@ for model in MODELS:
 
             # LOPOCV: use the model of the fold in which this file's patient was the (unseen) test patient.
             test_patient = groups[0]
-            model_path = f"data/Models/LOPO/{DATASET.name}/{domain.name}/{model.name}/{window}/{test_patient}.keras"
+            model_path = f"{cm.output_dir('Models', DATASET.name, domain.name, model.name, window)}/{test_patient}.keras"
 
             modelNN = NNBase(0, 0)
             modelNN.load_model(model_path)

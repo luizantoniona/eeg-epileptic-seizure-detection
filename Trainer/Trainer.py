@@ -312,8 +312,8 @@ class Trainer:
             num_initial_points=TUNER_INITIAL_POINTS,
             max_consecutive_failed_trials=2,
             seed=RANDOM_SEED,
-            directory="data/Tuner",
-            project_name=f"LOPO/{dataset_type.name}/{signal_type.name}/{model_type.name}/{window_length}/{fold_name}",
+            directory=Trainer.fold_dir("Tuner", dataset_type, model_type, signal_type, window_length),
+            project_name=fold_name,
         )
 
         success: bool = False
@@ -345,7 +345,7 @@ class Trainer:
 
     @staticmethod
     def fold_dir(kind: str, dataset_type: DatasetTypeEnum, model_type: NeuralNetworkTypeEnum, signal_type: SignalTypeEnum, window_length: int) -> str:
-        return cm.lopo_dir(kind, dataset_type.name, signal_type.name, model_type.name, window_length)
+        return cm.output_dir(kind, dataset_type.name, signal_type.name, model_type.name, window_length)
 
     @staticmethod
     def fold_done(dataset_type, model_type, signal_type, window_length, test_patient) -> bool:

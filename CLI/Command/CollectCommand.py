@@ -6,12 +6,15 @@ class CollectCommand:
     """
     Class: CollectCommand
 
-    Rebuilds the per-patient metrics table (metrics_patient_info) from the saved out-of-fold predictions.
-    Used to merge results produced on different machines: copy their data/Predictions/ folders here and run it.
+    Rebuilds the per-patient metrics table (metrics_patient_info) from the saved predictions.
+    Each fold already writes its row when it ends; collect is used to merge results produced on other machines:
+    copy their data/Predictions/ and data/Hyperparameters/ here (without overwriting) and run it.
+    Every saved {patient}.npz becomes one row (INSERT OR REPLACE), so it can be run any number of times;
+    rows are never deleted.
     """
 
     NAME = "collect"
-    HELP = "rebuild the per-patient metrics table from the saved predictions (merges machines)"
+    HELP = "rebuild the per-patient metrics table from data/Predictions (run after copying another machine's results)"
 
     @staticmethod
     def add_arguments(parser: argparse.ArgumentParser):
