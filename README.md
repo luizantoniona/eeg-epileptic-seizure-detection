@@ -170,10 +170,21 @@ The graphical application is developed using `PyQt` (Linux or WSL) and works on 
 The application follows a light or dark theme (switch in the footer) and reads the queue, logs and results in the background, so it stays responsive while large training logs are followed.
 
 <p align="center">
-  <img width="32%" alt="Dataset tab: database and dataset configuration status" src="https://github.com/user-attachments/assets/7447492a-c527-4150-b7e8-82c88bb68d75" />
-  <img width="32%" alt="Queue tab: configurations to add, queue items and runner controls" src="https://github.com/user-attachments/assets/1622ff57-d457-4e48-b052-3f6f21134937" />
-  <img width="32%" alt="Progress tab: tuning trial and inner fold progress, current epoch and the last lines of the training log" src="https://github.com/user-attachments/assets/61f91f98-7cab-4749-aea7-110a8ce151e2" />
+  <img width="49%" alt="Dataset tab: database and dataset configuration status" src="https://github.com/user-attachments/assets/67bbff23-2eb2-4de7-927a-99faa001602a" />
+  <img width="49%" alt="Queue tab: configurations to add, runner controls, queued and done items" src="https://github.com/user-attachments/assets/6c98e3ee-2675-4e1b-b54a-114377b4cfa4" />
+  <img width="49%" alt="Progress tab: tuning trial, inner fold and epoch progress and the last lines of the training log" src="https://github.com/user-attachments/assets/30a563d0-810c-4e98-8008-2ff2879fc5b7" />
+  <img width="49%" alt="Results tab: overview cards, metrics per configuration and per test patient, and the tuning of the selected configuration" src="https://github.com/user-attachments/assets/c49593e8-6e29-4b18-9d4b-ce5d08c37dce" />
 </p>
+
+<details>
+<summary>Dark theme</summary>
+<p align="center">
+  <img width="49%" alt="Dataset tab, dark theme" src="https://github.com/user-attachments/assets/36837b46-b5e5-486f-887c-0ad7fb517e05" />
+  <img width="49%" alt="Queue tab, dark theme" src="https://github.com/user-attachments/assets/3476a7a5-8531-4a98-b4dd-c42a22398c97" />
+  <img width="49%" alt="Progress tab, dark theme" src="https://github.com/user-attachments/assets/4251c8e7-873d-420b-8903-deb8db7b5795" />
+  <img width="49%" alt="Results tab, dark theme" src="https://github.com/user-attachments/assets/4d236983-740f-43cf-bd58-aab0e36cd62d" />
+</p>
+</details>
 
 Training always runs in the queue's background process, so closing the application does not stop it. To run (from the repository root):
 ```
