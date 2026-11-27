@@ -93,14 +93,19 @@ To run:
 python3 main.py
 ```
 
-## Main Scripts
+## Command-Line Interface
 
-These scripts serve as entry points for users who are not using the graphical interface, and provide utility tools to configure the dataset, manage the database, train models, and generate useful visualizations:
+All tasks run through a single entry point, `python3 cli.py <command>` (`python3 cli.py <command> --help` describes each one):
 
-- **[Database Configuration](https://github.com/luizantoniona/eeg-epileptic-seizure-detection/blob/main/utils_configure.py)** — Downloads the dataset, initializes the database and processes metadata for the EEG recordings.
-- **[Model Training](https://github.com/luizantoniona/eeg-epileptic-seizure-detection/blob/main/utils_train.py)** — Trains and evaluates every architecture × representation × window with LOPOCV, or a subset selected from the command line (down to a single fold). Completed folds are skipped, so an interrupted run can be resumed.
-- **[Collect Results](https://github.com/luizantoniona/eeg-epileptic-seizure-detection/blob/main/utils_collect.py)** — Rebuilds the per-patient metrics table from the saved predictions, merging results produced on different machines.
-- **[ROC Curves](https://github.com/luizantoniona/eeg-epileptic-seizure-detection/blob/main/utils_roc.py)** — Plots ROC curves from out-of-fold predictions (each segment scored by a model that never saw its patient).
+| Command | Description |
+|---|---|
+| `configure` | Downloads the CHB-MIT files with seizures and creates the database. |
+| `train` | Trains and evaluates with LOPOCV every architecture × representation × window, or a subset (down to a single fold). Completed folds are skipped, so an interrupted run can be resumed. |
+| `queue` | Experiment queue: configurations run one at a time in a background process (`add`, `list`, `remove`, `start`, `stop`, `skip`). |
+| `status` | Queue runner, training in progress (model, tuning trial or LOPOCV fold, epoch), errors, pending and finished items. |
+| `collect` | Rebuilds the per-patient metrics table from the saved predictions, merging results produced on different machines. |
+
+The **[ROC Curves](https://github.com/luizantoniona/eeg-epileptic-seizure-detection/blob/main/utils_roc.py)** script plots ROC curves from out-of-fold predictions (each segment scored by a model that never saw its patient).
 
 ## Running the Experiments
 
@@ -113,24 +118,31 @@ pip install -r requirements.txt
 ```
 2. **Download the dataset and create the database** (CHB-MIT files with seizures, about 8 GB, in `data/`):
 ```
-python3 utils_configure.py
+python3 cli.py configure
 ```
-3. **Hyperparameters (optional):** tuning runs once per configuration on the reserved tuning patients and is saved in `data/Hyperparameters/LOPO/{dataset}/{representation}/{model}/{window}/best_hyperparameters.json`. To reuse a tuning already run on another machine, copy that file to the same path; it is loaded instead of tuning again. To only run the tuning:
+3. **Train and evaluate.** A single fold (test patient `chb01`):
 ```
-python3 utils_train.py --domains PSDMultitaper --windows 1 --models CNN --tune-only
+python3 cli.py train --domains PSDMultitaper --windows 1 --models CNN --patients chb01
 ```
-4. **Train and evaluate.** A single fold (test patient `chb01`):
-```
-python3 utils_train.py --domains PSDMultitaper --windows 1 --models CNN --patients chb01
-```
-Without options, all configurations and folds are run. Options: `--domains` (`Time`, `PSDWelch`, `PSDMultitaper`, `Spectrogram`, `DWT`), `--windows` (`1`, `2`, `5`, `10`), `--models` (`RNN`, `CNN`, `CRNN`) and `--patients` (LOPOCV test patients). Each fold saves its model in `data/Models/`, and its predictions (`.npz`) and run info (times, epochs, GPU memory, machine; `.json`) in `data/Predictions/`.
+Without options, all configurations and folds are run. Options: `--domains` (`Time`, `PSDWelch`, `PSDMultitaper`, `Spectrogram`, `DWT`), `--windows` (`1`, `2`, `5`, `10`), `--models` (`RNN`, `CNN`, `CRNN`), `--patients` (LOPOCV test patients) and `--tune-only`. Each fold saves its model in `data/Models/`, and its predictions (`.npz`) and run info (times, epochs, GPU memory, machine; `.json`) in `data/Predictions/`.
 
-5. **Merge results from several machines:** copy each machine's `data/Predictions/` into the same folder and run:
+4. **Or use the queue** (Linux/WSL), which keeps training after the terminal is closed. Each item is one representation × window with one or more architectures:
 ```
-python3 utils_collect.py
+python3 cli.py queue add PSDMultitaper 1 --models CNN     # adds the item and starts the runner
+python3 cli.py status                                     # progress
+python3 cli.py queue start                                # after a restart: resumes the interrupted item
+python3 cli.py queue stop                                 # stops the current item and the runner (asks for confirmation)
+```
+The queue state is kept in `data/Queue/` and its events in `data/logs/queue.log`; one runner and one training process run at a time per machine.
+
+5. **Hyperparameters:** tuning runs once per configuration on the reserved tuning patients and is saved in `data/Hyperparameters/LOPO/{dataset}/{representation}/{model}/{window}/best_hyperparameters.json`. To reuse a tuning already run on another machine, copy that file to the same path; it is loaded instead of tuning again.
+
+6. **Merge results from several machines:** copy each machine's `data/Predictions/` into the same folder and run:
+```
+python3 cli.py collect
 ```
 
-The tuning patients and the training/validation split of each fold are deterministic, so the folds of one configuration can be split across machines (sharing the same `best_hyperparameters.json`) and still use the same data splits.
+The tuning patients and the training/validation split of each fold are deterministic, so the folds of one configuration can be split across machines (sharing the same `best_hyperparameters.json`, e.g. after `train --tune-only` on one machine) and still use the same data splits.
 
 ## Datasets
 
