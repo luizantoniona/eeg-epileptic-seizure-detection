@@ -152,7 +152,7 @@ The tuning patients and the training/validation split of each fold are determini
 [`Notebooks/ColabExperiments.ipynb`](Notebooks/ColabExperiments.ipynb) runs whole configurations (tuning and every fold) on a Colab GPU with the same code as `cli.py train`, so it can be used without a local GPU or as an extra machine. Each cell is described in the notebook; in short:
 
 - **Results are kept on Google Drive** (`Predictions`, `Hyperparameters`, `Models`, `Tuner`, `logs`), so nothing is lost when the session ends; the EEG files, the preprocessing cache and the Python environment stay on the session's local disk.
-- **Download session** (once, CPU runtime): downloads the dataset and stores a copy on Drive. **Training sessions** (GPU + High-RAM runtime): extract that copy and train the configuration chosen in the first cell.
+- **Set the parameters in the first cell and use *Run all*.** With `MODE = "download"` (once, CPU runtime), it downloads the dataset and stores a copy on Drive; with `MODE = "train"` (GPU + High-RAM runtime), it extracts that copy and trains the chosen configuration.
 - **Same environment as the local runs:** the code is checked out at a fixed commit, and a Python 3.12 environment with the pinned versions of `requirements.txt` is created with `uv`, whatever Python version Colab ships.
 - **Resumable:** if the session drops, running the cells again reloads the finished tuning trials, the saved hyperparameters and the finished folds.
 
