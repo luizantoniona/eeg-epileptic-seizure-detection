@@ -16,7 +16,6 @@ STOP_AFTER_CURRENT = f"{QUEUE_DIR}/stop_after_current"
 LOG_DIR = "data/logs"
 QUEUE_LOG = f"{LOG_DIR}/queue.log"
 RUNNER_OUTPUT = f"{LOG_DIR}/runner.out"
-LEGACY_RUNNER = "fila/runner.sh"
 WAIT_SECONDS = 60
 REPOSITORY = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -84,9 +83,6 @@ class QueueRunner:
         except BlockingIOError:
             runner = QueueRunner.info()
             print(f"runner already active (pid {runner['pid'] if runner else '?'}, since {runner['started'] if runner else '?'})")
-            return
-        if Process.find(LEGACY_RUNNER):
-            print(f"the old bash runner ({LEGACY_RUNNER}) is active: stop it first")
             return
 
         with open(RUNNER_FILE, "w") as f:

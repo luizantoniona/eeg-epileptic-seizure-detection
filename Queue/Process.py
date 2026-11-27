@@ -73,10 +73,6 @@ class Process:
         return sorted(pids)
 
     @staticmethod
-    def find(fragment: str) -> list[int]:
-        return sorted(int(name) for name in os.listdir("/proc") if name.isdigit() and int(name) != os.getpid() and fragment in Process.cmdline(int(name)))
-
-    @staticmethod
     def terminate(pid: int, group: bool, timeout: float = 30) -> str:
         """
         SIGTERM to the process (or to its whole process group), then SIGKILL if it is still alive after the timeout.
