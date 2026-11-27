@@ -20,8 +20,7 @@ class MetricsCollector:
         """
         from Metric.Metric import Metric
 
-        # TEMPORARY: also reads the layout used before the change (data/Predictions/LOPO/...); remove with Commons.output_dir's.
-        files = sorted(glob.glob(f"{PREDICTIONS}/*/*/*/*/*.npz") + glob.glob(f"{PREDICTIONS}/LOPO/*/*/*/*/*.npz"))
+        files = sorted(glob.glob(f"{PREDICTIONS}/*/*/*/*/*.npz"))
         for path in files:
             dataset_name, signal_name, model_name, window_length, file_name = path.replace(os.sep, "/").split("/")[-5:]
             predictions = np.load(path)
