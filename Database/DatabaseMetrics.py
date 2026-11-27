@@ -66,6 +66,22 @@ class DatabaseMetrics(Database):
         except Exception as e:
             print(f"DatabaseMetrics [ERROR] {e}")
 
+    def patient_metric_configurations(self) -> list[object]:
+        """
+        Retrieve every configuration (dataset, model, domain, window_length) with results and its number of test patients.
+        """
+        fd = open("./Database/SQL/Metrics/select_patient_metric_configurations.sql", "r")
+        sql_file = fd.read()
+        fd.close()
+
+        try:
+            self.cursor.execute(sql_file)
+            return self.cursor.fetchall()
+
+        except Exception as e:
+            print(f"DatabaseMetrics [EMPTY] {e}")
+            return []
+
     def patient_metrics_by_model_domain_window(self, dataset_name, model_name, domain_name, window_length) -> list[object]:
         """
         Retrieve the metrics (one row per test patient) by model, domain and window_length.

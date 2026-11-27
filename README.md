@@ -165,6 +165,9 @@ The graphical application is developed using `PyQt` (Linux or WSL) and works on 
 - **Dataset:** database and dataset status, and their configuration (download).
 - **Queue:** adds configurations (representation, window and architectures), removes items, starts the runner, and stops or skips the current item after a confirmation.
 - **Progress:** training in progress (tuning trial or test fold, epoch, errors and the last lines of the log) and training processes started outside the queue.
+- **Results:** overview cards, one row per configuration (mean ± standard deviation across test patients, folds done, tuning and training times), and the metrics of each test patient and the tuning (patients, search, selected hyperparameters) of the selected configuration. Metrics can be colored by value. *Collect* rebuilds the metrics table from the saved predictions (same as `cli.py collect`).
+
+The application follows a light or dark theme (switch in the footer) and reads the queue, logs and results in the background, so it stays responsive while large training logs are followed.
 
 <p align="center">
   <img width="32%" alt="Dataset tab: database and dataset configuration status" src="https://github.com/user-attachments/assets/7447492a-c527-4150-b7e8-82c88bb68d75" />

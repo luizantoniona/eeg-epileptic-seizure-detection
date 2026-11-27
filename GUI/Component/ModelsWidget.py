@@ -1,14 +1,11 @@
 import Utils.Commons as cm
 from PyQt5.QtCore import pyqtSignal
 from PyQt5.QtWidgets import QCheckBox
-from PyQt5.QtWidgets import QFrame
 from PyQt5.QtWidgets import QHBoxLayout
-from PyQt5.QtWidgets import QLabel
-from PyQt5.QtWidgets import QVBoxLayout
-from PyQt5.QtWidgets import QWidget
+from GUI.Component.FieldWidget import FieldWidget
 
 
-class ModelsWidget(QWidget):
+class ModelsWidget(FieldWidget):
     """
     Class: ModelsWidget
 
@@ -18,12 +15,7 @@ class ModelsWidget(QWidget):
     currentIndexChanged = pyqtSignal()
 
     def __init__(self):
-        super().__init__()
-        self.label = QLabel("Models:")
-
-        self.separator = QFrame()
-        self.separator.setFrameShape(QFrame.HLine)
-        self.separator.setFrameShadow(QFrame.Sunken)
+        super().__init__("Models")
 
         self.check_boxes = {}
         boxes_layout = QHBoxLayout()
@@ -34,12 +26,8 @@ class ModelsWidget(QWidget):
                 check_box.stateChanged.connect(self.currentIndexChanged.emit)
                 self.check_boxes[model] = check_box
                 boxes_layout.addWidget(check_box)
-
-        self.custom_layout = QVBoxLayout()
-        self.custom_layout.addWidget(self.separator)
-        self.custom_layout.addWidget(self.label)
+        boxes_layout.addStretch()
         self.custom_layout.addLayout(boxes_layout)
-        self.setLayout(self.custom_layout)
 
     def selected(self) -> list[str]:
         return [model for model, check_box in self.check_boxes.items() if check_box.isChecked()]

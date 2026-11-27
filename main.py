@@ -1,10 +1,12 @@
 import sys
 from PyQt5.QtWidgets import QApplication
 from GUI.MainWindow import MainWindow
+from GUI.Style.Theme import Theme
 
 
 def main():
     app = QApplication(sys.argv)
+    Theme.load()
     window = MainWindow()
     window.show()
     sys.exit(app.exec_())

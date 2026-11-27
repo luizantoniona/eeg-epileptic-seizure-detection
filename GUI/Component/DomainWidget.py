@@ -1,34 +1,21 @@
 import Utils.Commons as cm
 from PyQt5.QtCore import pyqtSignal
 from PyQt5.QtWidgets import QComboBox
-from PyQt5.QtWidgets import QFrame
-from PyQt5.QtWidgets import QLabel
-from PyQt5.QtWidgets import QVBoxLayout
-from PyQt5.QtWidgets import QWidget
+from GUI.Component.FieldWidget import FieldWidget
 
 
-class DomainWidget(QWidget):
+class DomainWidget(FieldWidget):
     currentIndexChanged = pyqtSignal()
 
     def __init__(self):
-        super().__init__()
+        super().__init__("Representation")
         self.checked: bool = False
         self.domain: str = ""
-        self.label = QLabel("Domain Type:")
-
-        self.separator = QFrame()
-        self.separator.setFrameShape(QFrame.HLine)
-        self.separator.setFrameShadow(QFrame.Sunken)
 
         self.combo_box = QComboBox()
         self.combo_box.currentIndexChanged.connect(self.on_selected)
-        self.combo_box.addItems(["Select Domain"] + [signal.name for signal in cm.signals()])
-
-        self.custom_layout = QVBoxLayout()
-        self.custom_layout.addWidget(self.separator)
-        self.custom_layout.addWidget(self.label)
+        self.combo_box.addItems(["Select representation"] + [signal.name for signal in cm.signals()])
         self.custom_layout.addWidget(self.combo_box)
-        self.setLayout(self.custom_layout)
 
     def get_checked(self):
         return self.checked

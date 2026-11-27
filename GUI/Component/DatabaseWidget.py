@@ -1,48 +1,35 @@
 import Database.DatabaseConfiguration as DatabaseConfiguration
-from PyQt5.QtCore import pyqtSignal
-from PyQt5.QtWidgets import QFrame
-from PyQt5.QtWidgets import QLabel
-from PyQt5.QtWidgets import QPushButton
-from PyQt5.QtWidgets import QVBoxLayout
-from PyQt5.QtWidgets import QWidget
+from PyQt5.QtWidgets import QHBoxLayout
+from GUI.Component.ActionButton import ActionButton
+from GUI.Component.FieldWidget import FieldWidget
+from GUI.Component.StatusBadge import StatusBadge
 
 
-class DatabaseWidget(QWidget):
-    currentIndexChanged = pyqtSignal()
+class DatabaseWidget(FieldWidget):
+    """
+    Class: DatabaseWidget
+
+    Database status and its creation.
+    """
 
     def __init__(self):
-        super().__init__()
-        self.checked: bool = False
-        self.domain: str = ""
-        self.label = QLabel("Database:")
+        super().__init__("Database")
+        self.status_badge = StatusBadge()
+        self.configure_button = ActionButton("Configure", "primary", on_click=self.on_clicked)
 
-        self.configure_button = QPushButton("Configure")
-        self.configure_button.setEnabled(False)
-        self.configure_button.clicked.connect(self.on_clicked)
-
-        self.separator = QFrame()
-        self.separator.setFrameShape(QFrame.HLine)
-        self.separator.setFrameShadow(QFrame.Sunken)
-
-        self.custom_layout = QVBoxLayout()
-        self.custom_layout.addWidget(self.separator)
-        self.custom_layout.addWidget(self.label)
-        self.status_label = QLabel()
-        self.custom_layout.addWidget(self.status_label)
-        self.custom_layout.addWidget(self.configure_button)
-        self.setLayout(self.custom_layout)
+        row = QHBoxLayout()
+        row.addWidget(self.status_badge)
+        row.addStretch()
+        row.addWidget(self.configure_button)
+        self.custom_layout.addLayout(row)
 
         self.check_is_configured()
-
-    def get_checked(self):
-        return self.checked
 
     def on_clicked(self):
         DatabaseConfiguration.configure()
         self.check_is_configured()
-        self.currentIndexChanged.emit()
 
     def check_is_configured(self):
-        self.checked = DatabaseConfiguration.is_configured()
-        self.configure_button.setEnabled(not self.checked)
-        self.status_label.setText("CONFIGURED" if self.checked else "NOT CONFIGURED")
+        configured = DatabaseConfiguration.is_configured()
+        self.configure_button.setEnabled(not configured)
+        self.status_badge.set_status("configured" if configured else "not configured", "success" if configured else "warning")

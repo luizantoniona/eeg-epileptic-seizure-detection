@@ -1,12 +1,18 @@
+from PyQt5.QtCore import Qt
 from PyQt5.QtCore import QTimer
+from PyQt5.QtWidgets import QHBoxLayout
 from PyQt5.QtWidgets import QLabel
-from PyQt5.QtWidgets import QMessageBox
 from PyQt5.QtWidgets import QTabWidget
 from PyQt5.QtWidgets import QVBoxLayout
 from PyQt5.QtWidgets import QWidget
+from GUI.Component.ActionButton import ActionButton
+from GUI.Component.ConfirmDialog import ConfirmDialog
+from GUI.Style.Theme import Theme
 from GUI.Tab.DatasetTab import DatasetTab
 from GUI.Tab.ProgressTab import ProgressTab
 from GUI.Tab.QueueTab import QueueTab
+from GUI.Tab.ResultsTab import ResultsTab
+from GUI.Thread.RefreshThread import RefreshThread
 
 TITLE = "EEG Epileptic Seizure Detection"
 REFRESH_MS = 5000
@@ -16,53 +22,96 @@ class MainWindow(QWidget):
     """
     Class: MainWindow
 
-    Tabs: Dataset (configuration), Queue (experiment queue) and Progress (training in progress).
-    The visible tab is refreshed every REFRESH_MS from the files in data/ (the GUI never runs the training itself,
-    so closing it does not stop the queue).
+    Tabs: Dataset (configuration), Queue (experiment queue), Progress (training in progress) and Results (finished folds).
+    Every REFRESH_MS, and when the tab changes, the visible tab's state is read from data/ in a background thread
+    (snapshot) and then shown; the GUI never runs the training itself, so closing it does not stop the queue.
+    The footer switches between the light and dark themes.
     """
 
     def __init__(self):
         super().__init__()
+        self.setObjectName("MainWindow")
         self.setWindowTitle(TITLE)
-        self.setGeometry(100, 100, 1200, 800)
+        self.setGeometry(100, 100, 1280, 820)
+        self.refresh_thread: RefreshThread | None = None
+        self.refresh_pending = False
 
         self.dataset_tab = DatasetTab()
         self.queue_tab = QueueTab()
         self.progress_tab = ProgressTab()
+        self.results_tab = ResultsTab()
 
         self.tabs = QTabWidget()
+        self.tabs.setDocumentMode(True)
+        self.tabs.setElideMode(Qt.ElideNone)  # titles are never cut with "..."
         self.tabs.addTab(self.dataset_tab, "Dataset")
         self.tabs.addTab(self.queue_tab, "Queue")
         self.tabs.addTab(self.progress_tab, "Progress")
+        self.tabs.addTab(self.results_tab, "Results")
         self.tabs.currentChanged.connect(self.refresh)
 
         self.author_label = QLabel('<a href="https://github.com/luizantoniona">Author: Luiz Antonio Nicolau Anghinoni</a>')
         self.author_label.setOpenExternalLinks(True)
+        self.theme_button = ActionButton("", "flat", on_click=self.on_toggle_theme)
+        self.update_theme_button()
+
+        footer = QHBoxLayout()
+        footer.setContentsMargins(12, 0, 12, 0)
+        footer.addWidget(self.author_label, 1)
+        footer.addWidget(self.theme_button)
 
         layout = QVBoxLayout()
+        layout.setContentsMargins(0, 0, 0, 8)
         layout.addWidget(self.tabs)
-        layout.addWidget(self.author_label)
+        layout.addLayout(footer)
         self.setLayout(layout)
 
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh)
         self.timer.start(REFRESH_MS)
+        self.refresh()
 
     def refresh(self):
-        try:
-            self.tabs.currentWidget().refresh()
-        except Exception as error:
-            # A state file being replaced or a process ending between two reads: show it and try again next time.
-            self.setWindowTitle(f"{TITLE} (refresh error: {error})")
-        else:
-            self.setWindowTitle(TITLE)
+        if self.refresh_thread is not None and self.refresh_thread.isRunning():
+            self.refresh_pending = True  # e.g. the tab changed during a read: read again as soon as it ends
+            return
+        self.refresh_pending = False
+        tab = self.tabs.currentWidget()
+        self.refresh_thread = RefreshThread(tab.snapshot)
+        self.refresh_thread.done.connect(lambda snapshot, tab=tab: self.on_snapshot(tab, snapshot))
+        self.refresh_thread.failed.connect(self.on_refresh_error)
+        self.refresh_thread.finished.connect(self.on_refresh_finished)
+        self.refresh_thread.start()
+
+    def on_snapshot(self, tab, snapshot):
+        if tab is self.tabs.currentWidget():
+            tab.show_snapshot(snapshot)
+        self.setWindowTitle(TITLE)
+
+    def on_refresh_error(self, error: str):
+        # A state file being replaced or a process ending between two reads: show it and try again next time.
+        self.setWindowTitle(f"{TITLE} (refresh error: {error})")
+
+    def on_refresh_finished(self):
+        if self.refresh_pending:
+            self.refresh()
+
+    def update_theme_button(self):
+        self.theme_button.setText("Dark theme" if Theme.current == "light" else "Light theme")
+
+    def on_toggle_theme(self):
+        Theme.toggle()
+        self.update_theme_button()
+        # cell colors are set per item: fill the tables again with the new palette
+        for tab in (self.queue_tab, self.results_tab):
+            tab.repaint_theme()
 
     def closeEvent(self, a0):
         if self.dataset_tab.busy():
-            if QMessageBox.question(self, "Close", "The dataset configuration is running and will be interrupted. Close anyway?", QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+            if not ConfirmDialog.ask(self, "Close", "The dataset configuration is running and will be interrupted. Close anyway?"):
                 a0.ignore()
                 return
-        for tab in (self.queue_tab, self.progress_tab):
-            if tab.busy():
-                tab.task.wait()
+        for thread in [self.refresh_thread] + [tab.task for tab in (self.queue_tab, self.progress_tab, self.results_tab)]:
+            if thread is not None and thread.isRunning():
+                thread.wait()
         a0.accept()  # type: ignore

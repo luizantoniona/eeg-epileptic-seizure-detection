@@ -17,6 +17,7 @@ class InfoPanelWidget(QWidget):
         self.info_panel.setReadOnly(True)
 
         self.custom_layout = QVBoxLayout()
+        self.custom_layout.setContentsMargins(0, 0, 0, 0)
         self.custom_layout.addWidget(self.info_panel)
         self.setLayout(self.custom_layout)
 
