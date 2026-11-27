@@ -43,7 +43,7 @@ This project focuses on the detection of epileptic seizures in EEG data using va
 ``` bibtex
 @mastersthesis{anghinoni2025uso,
   title={Uso de representa{\c{c}}{\~a}o multidom{\'\i}nio de eletroencefalogramas para a constru{\c{c}}{\~a}o de modelos baseados em redes neurais convolucionais e recorrentes para a dete{\c{c}}{\~a}o de epilepsia},
-  author={Anghinoni, Luiz Antonio Nicolau and others},
+  author={Anghinoni, Luiz Antonio Nicolau},
   year={2025},
   school={Universidade Tecnol{\'o}gica Federal do Paran{\'a}}
 }
