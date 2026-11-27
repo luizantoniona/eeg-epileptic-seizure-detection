@@ -1,7 +1,6 @@
 class Evaluation:
     """
-    Metrics of one trained model evaluated on one test set
-    (in the leave-one-patient-out protocol, one test patient).
+    Metrics of one trained model evaluated on one test patient.
     """
 
     def __init__(

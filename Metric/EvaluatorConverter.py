@@ -7,7 +7,7 @@ from Metric.Evaluation import Evaluation
 
 def model_from_tuple(metric_tuple) -> Evaluation:
     """
-    Converts a metric row from `metrics_patient_info` (leave-one-patient-out) to an Evaluation object.
+    Converts a metric row from `metrics_patient_info` to an Evaluation object.
     """
     model = Evaluation(
         metric_tuple["dataset_name"],

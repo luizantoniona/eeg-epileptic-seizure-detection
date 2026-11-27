@@ -92,9 +92,9 @@ All tasks run through a single entry point, `python3 cli.py <command>` (`python3
 | Command | Description |
 |---|---|
 | `configure` | Downloads the CHB-MIT files with seizures and creates the database. |
-| `train` | Trains and evaluates with LOPOCV every architecture × representation × window, or a subset (down to a single fold). Completed folds are skipped, so an interrupted run can be resumed. |
+| `train` | Trains and evaluates every architecture × representation × window, or a subset (down to a single fold). Completed folds are skipped, so an interrupted run can be resumed. |
 | `queue` | Experiment queue: configurations run one at a time in a background process (`add`, `list`, `remove`, `start`, `stop`, `skip`). |
-| `status` | Queue runner, training in progress (model, tuning trial or LOPOCV fold, epoch), errors, pending and finished items. |
+| `status` | Queue runner, training in progress (model, tuning trial or test fold, epoch), errors, pending and finished items. |
 | `collect` | Rebuilds the per-patient metrics table from the saved predictions, merging results produced on different machines. |
 
 ## Running the Experiments
@@ -118,7 +118,7 @@ python3 cli.py configure
 ```
 python3 cli.py train --domains PSDMultitaper --windows 1 --models CNN --patients chb01
 ```
-Without options, all configurations and folds are run. Options: `--domains` (`Time`, `PSDWelch`, `PSDMultitaper`, `Spectrogram`, `DWT`), `--windows` (`1`, `2`, `5`, `10`), `--models` (`RNN`, `CNN`, `CRNN`), `--patients` (LOPOCV test patients) and `--tune-only`. Each fold saves its model in `data/Models/`, and its predictions (`.npz`) and run info (times, epochs, GPU memory, machine; `.json`) in `data/Predictions/`.
+Without options, all configurations and folds are run. Options: `--domains` (`Time`, `PSDWelch`, `PSDMultitaper`, `Spectrogram`, `DWT`), `--windows` (`1`, `2`, `5`, `10`), `--models` (`RNN`, `CNN`, `CRNN`), `--patients` (test patients) and `--tune-only`. Each fold saves its model in `data/Models/`, and its predictions (`.npz`) and run info (times, epochs, GPU memory, machine; `.json`) in `data/Predictions/`.
 
 4. **Or use the queue** (Linux/WSL), which keeps training after the terminal is closed. Each item is one representation × window with one or more architectures:
 ```
@@ -164,7 +164,7 @@ The graphical application is developed using `PyQt` (Linux or WSL) and works on 
 
 - **Dataset:** database and dataset status, and their configuration (download).
 - **Queue:** adds configurations (representation, window and architectures), removes items, starts the runner, and stops or skips the current item after a confirmation.
-- **Progress:** training in progress (tuning trial or LOPOCV fold, epoch, errors and the last lines of the log) and training processes started outside the queue.
+- **Progress:** training in progress (tuning trial or test fold, epoch, errors and the last lines of the log) and training processes started outside the queue.
 
 <p align="center">
   <img width="32%" alt="Dataset tab: database and dataset configuration status" src="https://github.com/user-attachments/assets/7447492a-c527-4150-b7e8-82c88bb68d75" />

@@ -18,14 +18,14 @@ class TrainCommand:
     """
 
     NAME = "train"
-    HELP = "LOPOCV training (all configurations by default; resumable)"
+    HELP = "training and evaluation (all configurations by default; resumable)"
 
     @staticmethod
     def add_arguments(parser: argparse.ArgumentParser):
         parser.add_argument("--domains", nargs="+", help="e.g. Time PSDWelch PSDMultitaper Spectrogram DWT (default: all)")
         parser.add_argument("--windows", nargs="+", type=int, help="e.g. 1 2 5 10 (default: all)")
         parser.add_argument("--models", nargs="+", help="e.g. RNN CNN CRNN (default: all)")
-        parser.add_argument("--patients", nargs="+", help="LOPOCV test patients to run, e.g. chb01 chb03 (default: all)")
+        parser.add_argument("--patients", nargs="+", help="test patients to run, e.g. chb01 chb03 (default: all)")
         parser.add_argument("--tune-only", action="store_true", help="only run (or load) the hyperparameter tuning")
 
     @staticmethod

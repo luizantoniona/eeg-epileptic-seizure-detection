@@ -32,7 +32,7 @@ class DatabaseMetrics(Database):
         total_samples,
     ):
         """
-        Insert the metrics of one patient-wise test fold (leave-one-patient-out) into the database.
+        Insert the metrics of one test patient into the database.
         """
         fd = open("./Database/SQL/Metrics/insert_patient_metric.sql", "r")
         sql_file = fd.read()
@@ -68,7 +68,7 @@ class DatabaseMetrics(Database):
 
     def patient_metrics_by_model_domain_window(self, dataset_name, model_name, domain_name, window_length) -> list[object]:
         """
-        Retrieve leave-one-patient-out metrics (one row per test patient) by model, domain and window_length.
+        Retrieve the metrics (one row per test patient) by model, domain and window_length.
         """
         fd = open("./Database/SQL/Metrics/select_patient_metrics_by_model_domain_window.sql", "r")
         sql_file = fd.read()

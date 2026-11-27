@@ -44,7 +44,7 @@ class StatusCommand:
                 best = f"{progress['best_val_loss']:.4f}" if progress["best_val_loss"] is not None else "-"
                 print(f"Phase:    tuning - trial {progress['trial'] or '?'}/{progress['trials_total'] or '?'}, inner fold {progress['inner_fold']}/{progress['inner_folds_total']}, best val_loss so far: {best}")
             elif progress["phase"] == "folds":
-                print(f"Phase:    LOPOCV folds - {progress['folds_done']}/{progress['folds_total']} done, current: {progress['current_fold']}")
+                print(f"Phase:    folds - {progress['folds_done']}/{progress['folds_total']} done, current: {progress['current_fold']}")
             else:
                 print(f"Phase:    {progress['phase']}")
             if progress.get("epoch"):

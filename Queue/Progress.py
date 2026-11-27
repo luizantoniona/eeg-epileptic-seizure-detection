@@ -16,7 +16,7 @@ class Progress:
     Class: Progress
 
     Progress of a training run read from its log (the most recent run in the file): current model, tuning trial and
-    inner fold, or LOPOCV folds done, last epoch and errors.
+    inner fold, or folds done, last epoch and errors.
     """
 
     @staticmethod

@@ -6,7 +6,7 @@ from IA.NeuralNetworkTypeEnum import neural_network_enum_by_name
 from Object.Signal.SignalTypeEnum import signal_enum_by_name
 from Utils.Graphics.ROCPlotter import ROCPlotter
 
-# ROC curves from OUT-OF-FOLD predictions (LOPOCV): every segment is scored by the model
+# ROC curves from the saved test predictions: every segment is scored by the model
 # that never saw its patient during tuning or training. Predictions of all test patients are pooled.
 DATASET = dataset_enum_by_name("CHBMIT")
 MODEL = neural_network_enum_by_name("CNN")

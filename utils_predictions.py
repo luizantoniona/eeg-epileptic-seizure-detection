@@ -52,7 +52,7 @@ for model in MODELS:
 
             data, labels, groups = Preprocessor.preprocess_with_file_name(dataset_type=DATASET, model_type=model, signal_type=domain, window_length=window, overlap_shift_size=window, file_name=FILE_NAME)
 
-            # LOPOCV: use the model of the fold in which this file's patient was the (unseen) test patient.
+            # Use the model of the fold in which this file's patient was the (unseen) test patient.
             test_patient = groups[0]
             model_path = f"{cm.output_dir('Models', DATASET.name, domain.name, model.name, window)}/{test_patient}.keras"
 
