@@ -4,7 +4,7 @@ import sqlite3
 
 class Database:
     """
-    Class: Database
+    SQLite connection to data/eeg_data.db, base of the table-specific database classes.
     """
 
     def __init__(self):
@@ -37,6 +37,9 @@ class Database:
                 print("Database [ERROR]")
 
     def verify_table(self, table_name) -> bool:
+        """
+        Whether the table exists in the database.
+        """
         fd = open("./Database/SQL/Structure/verify_table_by_name.sql", "r")
         sql_file = fd.read()
         fd.close()

@@ -2,6 +2,10 @@ from enum import Enum
 
 
 class SignalTypeEnum(Enum):
+    """
+    EEG representations (signal domains) supported by the pipeline.
+    """
+
     NONE = 0
     Time = 1
     PSDWelch = 2
@@ -11,6 +15,9 @@ class SignalTypeEnum(Enum):
 
 
 def signal_enum_by_name(signal_name: str) -> SignalTypeEnum:
+    """
+    Signal enum from its name (NONE when not mapped).
+    """
     dataset_map = {
         "Time": SignalTypeEnum.Time,
         "PSDWelch": SignalTypeEnum.PSDWelch,

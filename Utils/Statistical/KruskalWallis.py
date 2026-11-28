@@ -1,16 +1,19 @@
-from scipy.stats import kruskal
-import scikit_posthocs as sp
-from Metric.Evaluator import Evaluator
-import Utils.Commons as cm
 import pandas as pd
+import scikit_posthocs as sp
+from scipy.stats import kruskal
+
+import Utils.Commons as cm
+from Metric.Evaluator import Evaluator
 
 
 def kruskal_wallis_with_dunn_windows():
+    """
+    Kruskal-Wallis test between windows for each architecture and representation (Dunn post-test when significant).
+    """
     results = {}
 
     for model in cm.models():
         for signal in cm.signals():
-
             data = []
             window_labels = []
             flattened_data = []
@@ -43,6 +46,9 @@ def kruskal_wallis_with_dunn_windows():
 
 
 def kruskal_wallis_with_dunn_representations():
+    """
+    Kruskal-Wallis test between representations for each architecture and window (Dunn post-test when significant).
+    """
     results = {}
 
     for model in cm.models():

@@ -1,5 +1,6 @@
-from Object.Signal.Signal import Signal
 import mne
+
+from Object.Signal.Signal import Signal
 
 
 class TimeSignal(Signal):

@@ -20,18 +20,20 @@ Since all segments of a patient (including overlapping windows of the same seizu
 partition, overlapping windows can never be shared between tuning, training, validation and test sets.
 """
 
-import os
 import gc
 import json
-import time
+import os
 import platform
-import numpy as np
+import time
+
 import keras
 import keras_tuner as kt
+import numpy as np
 import tensorflow as tf
+from sklearn.model_selection import GroupShuffleSplit
+
 import IA.NeuralNetworkModelFactory as NNModelFactory
 import Utils.Commons as cm
-from sklearn.model_selection import GroupShuffleSplit
 from Dataset.DatasetTypeEnum import DatasetTypeEnum
 from IA.NeuralNetworkTypeEnum import NeuralNetworkTypeEnum
 from IA.NNBase import NNBase
@@ -45,8 +47,6 @@ NR_EPOCHS = 100
 BATCH_SIZE = 16
 
 TUNER_MAX_TRIALS = 25
-# Random trials before the Gaussian process guides the search (the Keras Tuner default, 3 x the number of
-# hyperparameters, would exceed TUNER_MAX_TRIALS and turn the whole search into random sampling).
 TUNER_INITIAL_POINTS = 15
 TUNER_EPOCHS = 50
 TUNER_PROJECT = "tuning_bo"
@@ -64,6 +64,10 @@ RANDOM_SEED = 42
 
 
 class Trainer:
+    """
+    Hyperparameter tuning and LOPOCV training of one configuration (dataset, representation, model, window).
+    """
+
     @staticmethod
     def tuning_patients(dataset_type: DatasetTypeEnum) -> list:
         """
@@ -174,6 +178,9 @@ class Trainer:
 
     @staticmethod
     def reset_gpu_peak_memory():
+        """
+        Reset TensorFlow's peak GPU memory counter (no-op without GPU).
+        """
         try:
             tf.config.experimental.reset_memory_stats("GPU:0")
         except Exception:
@@ -196,11 +203,13 @@ class Trainer:
         """
         window = X_test[:1]
         neural_network_model.model(window, training=False)
+
         times = []
         for _ in range(repetitions):
             start = time.perf_counter()
             neural_network_model.model(window, training=False)
             times.append(time.perf_counter() - start)
+
         return round(1000 * float(np.median(times)), 4)
 
     @staticmethod
@@ -210,6 +219,7 @@ class Trainer:
         """
         splitter = GroupShuffleSplit(n_splits=1, test_size=VALIDATION_PATIENT_FRACTION, random_state=RANDOM_SEED)
         train_pos, val_pos = next(splitter.split(development_index, groups=groups[development_index]))
+
         return development_index[train_pos], development_index[val_pos]
 
     @staticmethod
@@ -219,6 +229,7 @@ class Trainer:
         """
         if patience is None:
             return []
+
         return [keras.callbacks.EarlyStopping(monitor="val_loss", patience=patience, restore_best_weights=False)]
 
     @staticmethod
@@ -231,9 +242,11 @@ class Trainer:
         from the tuner directory (the time of the interrupted part is not recorded).
         """
         hps_file = f"{Trainer.fold_dir('Hyperparameters', dataset_type, model_type, signal_type, window_length)}/best_hyperparameters.json"
+
         if os.path.exists(hps_file):
             with open(hps_file) as f:
                 saved = json.load(f)
+
             print(f"USING SAVED HYPERPARAMETERS: {hps_file}")
             return Trainer.hyperparameters_from_values(saved["hyperparameters"])
 
@@ -265,6 +278,7 @@ class Trainer:
             )
 
         Trainer.clear_memory()
+
         return best_hps
 
     @staticmethod
@@ -275,6 +289,7 @@ class Trainer:
         hyper_parameters = kt.HyperParameters()
         for name, value in values.items():
             hyper_parameters.Fixed(name, value)
+
         return hyper_parameters
 
     @staticmethod
@@ -289,6 +304,7 @@ class Trainer:
                 gpu = tf.config.experimental.get_device_details(devices[0]).get("device_name")
         except Exception:
             pass
+
         return {"host": platform.node(), "gpu": gpu}
 
     @staticmethod
@@ -296,6 +312,9 @@ class Trainer:
         """
         Bayesian hyperparameter search (Keras Tuner): TUNER_INITIAL_POINTS random trials, then trials proposed by the
         Gaussian process, up to TUNER_MAX_TRIALS. folds maps each validation patient to (train_index, val_index).
+        The number of random trials is set explicitly: the Keras Tuner default (3 x the number of hyperparameters)
+        would exceed TUNER_MAX_TRIALS and turn the whole search into random sampling. The objective is val_loss:
+        it is continuous and still ranks trials when every candidate's accuracy is near chance.
         """
 
         def build(hp):
@@ -306,7 +325,6 @@ class Trainer:
 
         tuner = PatientCVTuner(
             build,
-            # val_loss is continuous: it still ranks trials when every candidate's accuracy is near chance
             objective=kt.Objective("val_loss", direction="min"),
             max_trials=TUNER_MAX_TRIALS,
             num_initial_points=TUNER_INITIAL_POINTS,
@@ -333,26 +351,40 @@ class Trainer:
 
         best_hps = tuner.get_best_hyperparameters()[0]
         print(f"BEST HYPERPARAMETERS ({fold_name}): {best_hps.values}")
+
         return best_hps
 
     @staticmethod
     def build_and_compile_model(model_type: NeuralNetworkTypeEnum, signal_type: SignalTypeEnum, window_length: int, input_shape, best_hps):
+        """
+        Model of the given type built and compiled with fixed hyperparameters.
+        """
         neural_network_model = NNModelFactory.model_by_type(model_type, signal_type, input_shape, window_length)
         neural_network_model.construct_model(best_hps)
         neural_network_model.compile(best_hps)
         neural_network_model.summary()
+
         return neural_network_model
 
     @staticmethod
     def fold_dir(kind: str, dataset_type: DatasetTypeEnum, model_type: NeuralNetworkTypeEnum, signal_type: SignalTypeEnum, window_length: int) -> str:
+        """
+        Output folder of a configuration (Tuner, Hyperparameters, Predictions or Models).
+        """
         return cm.output_dir(kind, dataset_type.name, signal_type.name, model_type.name, window_length)
 
     @staticmethod
     def fold_done(dataset_type, model_type, signal_type, window_length, test_patient) -> bool:
+        """
+        Whether the fold was completed (predictions saved).
+        """
         return os.path.exists(f"{Trainer.fold_dir('Predictions', dataset_type, model_type, signal_type, window_length)}/{test_patient}.npz")
 
     @staticmethod
     def save_model(dataset_type: DatasetTypeEnum, model_type: NeuralNetworkTypeEnum, signal_type: SignalTypeEnum, window_length: int, test_patient: str, neural_network_model: NNBase):
+        """
+        Save the trained model of the fold.
+        """
         model_dir = Trainer.fold_dir("Models", dataset_type, model_type, signal_type, window_length)
         os.makedirs(model_dir, exist_ok=True)
         neural_network_model.save_model(filepath=f"{model_dir}/{test_patient}.keras")
@@ -364,6 +396,7 @@ class Trainer:
         """
         predictions_dir = Trainer.fold_dir("Predictions", dataset_type, model_type, signal_type, window_length)
         os.makedirs(predictions_dir, exist_ok=True)
+
         np.savez(
             f"{predictions_dir}/{test_patient}.npz",
             y_true=np.asarray(y_true),
@@ -378,11 +411,16 @@ class Trainer:
         """
         predictions_dir = Trainer.fold_dir("Predictions", dataset_type, model_type, signal_type, window_length)
         os.makedirs(predictions_dir, exist_ok=True)
+
         with open(f"{predictions_dir}/{test_patient}.json", "w") as f:
             json.dump(run_info, f, indent=2)
 
     @staticmethod
     def evaluate_metrics(y_test, dataset_type: DatasetTypeEnum, model_type: NeuralNetworkTypeEnum, signal_type: SignalTypeEnum, window_length: int, neural_network_model: NNBase, test_patient: str, run_info: dict):
+        """
+        Store the metrics of the test patient, then the model, the run info and, last, the predictions (whose
+        presence marks the fold as completed).
+        """
         metric = Metric(
             y_test,
             neural_network_model.predictions,
@@ -395,13 +433,16 @@ class Trainer:
         )
         metric.all_metrics()
         metric.metrics_to_database()
+
         Trainer.save_model(dataset_type, model_type, signal_type, window_length, test_patient, neural_network_model)
         Trainer.save_run_info(dataset_type, model_type, signal_type, window_length, test_patient, run_info)
-        # Saved last: its presence marks the fold as completed.
         Trainer.save_predictions(dataset_type, model_type, signal_type, window_length, test_patient, y_test, neural_network_model)
 
     @staticmethod
     def clear_memory():
+        """
+        Release the Keras session and Python garbage between folds.
+        """
         keras.backend.clear_session()
         gc.collect()
         time.sleep(1)

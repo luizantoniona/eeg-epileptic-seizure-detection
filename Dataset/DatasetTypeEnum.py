@@ -2,11 +2,18 @@ from enum import Enum
 
 
 class DatasetTypeEnum(Enum):
+    """
+    Datasets supported by the pipeline.
+    """
+
     NONE = 0
     CHBMIT = 1
 
 
 def dataset_enum_by_name(dataset_name: str) -> DatasetTypeEnum:
+    """
+    Dataset enum from its name (NONE when not mapped).
+    """
     dataset_map = {
         "CHBMIT": DatasetTypeEnum.CHBMIT,
     }

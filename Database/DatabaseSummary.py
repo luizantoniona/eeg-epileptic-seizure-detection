@@ -3,7 +3,7 @@ from Database.Database import Database
 
 class DatabaseSummary(Database):
     """
-    Class: DatabaseSummary
+    Access to the summary_info table (one row per EEG file with its seizure annotations).
     """
 
     def __init__(self):

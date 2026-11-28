@@ -1,16 +1,24 @@
-from Metric.Evaluator import Evaluator
-from scipy.stats import mannwhitneyu
-import numpy as np
 import itertools
+
+import numpy as np
+from scipy.stats import mannwhitneyu
+
 import Utils.Commons as cm
+from Metric.Evaluator import Evaluator
 
 
 def generate_hipothesis(group_1, group_2):
+    """
+    p-value of the Mann-Whitney U test between two groups.
+    """
     p_value = mannwhitneyu(group_1, group_2).pvalue
     return p_value
 
 
 def models_competition():
+    """
+    Matrix of pairwise Mann-Whitney p-values (precision) between every configuration, binarized at 0.05.
+    """
     num_combinations = len(cm.models()) * len(cm.signals()) * len(cm.windows())
 
     confusion_matrix = np.zeros((num_combinations, num_combinations))

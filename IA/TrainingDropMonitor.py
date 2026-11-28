@@ -18,6 +18,9 @@ class TrainingDropMonitor(keras.callbacks.Callback):
         self.wait = 0
 
     def on_epoch_end(self, epoch, logs=None):
+        """
+        Keep the weights when the metric improves; stop after `patience` sharp drops.
+        """
         current = logs.get(self.monitor)
         if current is None:
             return
@@ -45,6 +48,9 @@ class TrainingDropMonitor(keras.callbacks.Callback):
         self.previous = current
 
     def on_train_end(self, logs=None):
+        """
+        Restore the weights of the best epoch.
+        """
         if self.best_weights is not None:
             self.model.set_weights(self.best_weights)
             print("Restored model to best weights from training.")

@@ -1,8 +1,10 @@
 import os
 import re
 import time
-from wfdb import io
 from urllib.request import urlretrieve
+
+from wfdb import io
+
 from Database.DatabaseSummary import DatabaseSummary
 
 # Versioned PhysioNet URL (CHB-MIT Scalp EEG Database v1.0.0), for reproducibility.
@@ -33,6 +35,9 @@ def download(url, fullpath) -> bool:
 
 
 def get_summary(part_code):
+    """
+    Download the chbXX-summary.txt of a record, if not present yet.
+    """
     url = BASE_URL + part_code + "/" + part_code + "-summary.txt"
     directory = "./data/CHBMIT/" + part_code + "/"
     filename = part_code + "-summary.txt"
@@ -46,6 +51,9 @@ def get_summary(part_code):
 
 
 def get_edf_by_record(record, file):
+    """
+    Download one EDF file of a record, if not present yet.
+    """
     url = BASE_URL + record + "/" + file
     directory = "./data/CHBMIT/" + record + "/"
     filename = file
@@ -64,6 +72,9 @@ def get_edf_by_record(record, file):
 
 
 def get_summary_info(record):
+    """
+    Lines of the chbXX-summary.txt of a record.
+    """
     directory = "./data/CHBMIT/" + record + "/"
     filename = record + "-summary.txt"
     fullpath = os.path.join(directory, filename)
@@ -76,7 +87,9 @@ def get_summary_info(record):
 
 
 def summary_info(content, record_name):
-
+    """
+    Parse a chbXX-summary.txt: download every file with seizures and register it in the database.
+    """
     database = DatabaseSummary()
 
     nr_channels = 0
@@ -142,6 +155,9 @@ def summary_info(content, record_name):
 
 
 def download_and_process():
+    """
+    Download the summaries and the seizure files of every CHB-MIT record and register them in the database.
+    """
     records_list = io.get_record_list("chbmit", records="all")
     part_codes = sorted(list(set([record.split("/")[0] for record in records_list])))
 

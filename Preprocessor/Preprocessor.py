@@ -1,11 +1,13 @@
 import gc
 import os
+
 import mne
 import numpy as np
-from Object.Summary import Summary
-from IA.NeuralNetworkTypeEnum import NeuralNetworkTypeEnum
+
 from Dataset.DatasetTypeEnum import DatasetTypeEnum
+from IA.NeuralNetworkTypeEnum import NeuralNetworkTypeEnum
 from Object.Signal.SignalTypeEnum import SignalTypeEnum
+from Object.Summary import Summary
 from Preprocessor.Balancer.Balancer import Balancer
 from Preprocessor.Loader.Loader import Loader
 from Preprocessor.Normalizer.Normalizer import Normalizer
@@ -15,14 +17,15 @@ NORMAL_LABEL = "normal"
 
 CACHE_DIR = "data/Cache"
 
-# In CHB-MIT, case chb21 was recorded from the same subject as chb01 (1.5 years later).
-# Both records must belong to the same group, otherwise the patient-wise split leaks data.
 SAME_SUBJECT_RECORDS = {"chb21": "chb01"}
 
 
 def patient_id(record_name: str) -> str:
     """
     Return the subject identifier for a record, merging records of the same subject.
+
+    In CHB-MIT, case chb21 was recorded from the same subject as chb01 (1.5 years later). Both records must belong
+    to the same group, otherwise the patient-wise split leaks data.
     """
     return SAME_SUBJECT_RECORDS.get(record_name, record_name)
 
@@ -65,7 +68,9 @@ class Preprocessor:
 
         With use_cache, the result is saved in data/Cache/{dataset}/{signal}/{window}/ and reloaded on the next
         calls (data memory-mapped, so only the indexed parts are read into RAM). Delete the cache folder whenever
-        the preprocessing code or the dataset changes.
+        the preprocessing code or the dataset changes. groups.npy is saved last and marks the cache as complete.
+        After computing, the array is freed and the saved one is used memory-mapped, as on later calls: otherwise
+        the whole array would stay in RAM for the rest of the run (every architecture of this representation and window).
 
         Returns:
             tuple: Data (segments, channels, ...), labels (1 = seizure) and patient groups (one per segment).
@@ -85,9 +90,8 @@ class Preprocessor:
             os.makedirs(cache_dir, exist_ok=True)
             np.save(f"{cache_dir}/data.npy", data)
             np.save(f"{cache_dir}/labels.npy", labels)
-            np.save(f"{cache_dir}/groups.npy", groups)  # saved last: marks the cache as complete
-            # Free the computed array and use the saved one memory-mapped, as on later calls: otherwise the whole
-            # array stays in RAM for the rest of the run (every architecture of this representation and window).
+            np.save(f"{cache_dir}/groups.npy", groups)
+
             del data
             gc.collect()
             data = np.load(f"{cache_dir}/data.npy", mmap_mode="r")
@@ -96,6 +100,9 @@ class Preprocessor:
 
     @staticmethod
     def _compute(dataset_type: DatasetTypeEnum, signal_type: SignalTypeEnum, window_length: int):
+        """
+        Segment, normalize and balance every seizure file of the dataset.
+        """
         mne.utils.set_log_level("CRITICAL")
 
         summaries = Loader.load_anomalous_summaries(dataset_type=dataset_type)
@@ -118,6 +125,7 @@ class Preprocessor:
     def prepare(summaries: list[Summary]):
         """
         Prepares data by concatenating segmented data, labels and patient groups from the provided summaries.
+        Data is float32: Keras casts inputs to float32 anyway, so training is unchanged while memory is halved.
 
         Args:
             summaries (list[Summary]): List of Summary objects containing data segments and labels.
@@ -125,7 +133,6 @@ class Preprocessor:
         Returns:
             tuple: Segmented data (ndarray), binary labels (ndarray, 1 = seizure) and patient groups (ndarray).
         """
-        # float32: Keras casts inputs to float32 anyway, so training is unchanged while memory is halved
         all_segmented_data = np.concatenate([np.asarray(summary.signal.get_data_segmented(), dtype=np.float32) for summary in summaries])
         all_segmented_label = np.concatenate([summary.signal.get_label_segmented() for summary in summaries])
         all_groups = np.concatenate([[patient_id(summary.record_name)] * len(summary.signal.get_label_segmented()) for summary in summaries])
@@ -149,7 +156,6 @@ class Preprocessor:
         Returns:
             tuple: Processed data, labels (1 = seizure) and patient groups.
         """
-
         mne.utils.set_log_level("CRITICAL")
 
         summaries = Loader.load_summary(dataset_type=dataset_type, file_name=file_name)

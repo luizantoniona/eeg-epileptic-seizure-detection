@@ -1,5 +1,6 @@
 import keras
 import keras_tuner as kt
+
 from IA.NNBase import NNBase
 
 
@@ -19,14 +20,23 @@ class CNNBase(NNBase):
         return "CNN"
 
     def create_dropout_layer(self, hyper_param: kt.HyperParameters, min_value: float, max_value: float, step_value: float, default_value: float):
+        """
+        Dropout layer whose rate is a hyperparameter (see NNBase.create_dropout_layer).
+        """
         return super().create_dropout_layer(hyper_param, min_value, max_value, step_value, default_value)
 
     def create_convolution_layer(self, hyper_param: kt.HyperParameters, min_value: int, max_value: int, step_value: int, default_value: int, padding: str = "valid"):
+        """
+        Conv2D 3x3 (ReLU) whose number of filters is a hyperparameter.
+        """
         convolution_layer = keras.layers.Conv2D(hyper_param.Int(name=f"conv_{self.convolution_counter}", min_value=min_value, max_value=max_value, step=step_value, default=default_value), kernel_size=(3, 3), activation="relu", padding=padding)
         self.convolution_counter = self.convolution_counter + 1
         return convolution_layer
 
     def create_dense(self, hyper_param: kt.HyperParameters):
+        """
+        Dense block: Dense -> Dropout -> Dense -> Dropout -> Dense(1, sigmoid).
+        """
         self.model.add(super().create_dense_layer(hyper_param, min_value=32, max_value=256, step_value=8, default_value=128))
         self.model.add(super().create_dropout_layer(hyper_param, min_value=0.1, max_value=0.8, step_value=0.1, default_value=0.5))
 

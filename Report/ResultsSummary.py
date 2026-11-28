@@ -2,6 +2,7 @@ import json
 import os
 from statistics import mean
 from statistics import pstdev
+
 import Utils.Commons as cm
 
 # Test patients per window (chb16 has no segments with 10 s windows).
@@ -11,8 +12,6 @@ METRICS = ["accuracy", "precision", "sensitivity", "specificity", "f1_score", "a
 
 class ResultsSummary:
     """
-    Class: ResultsSummary
-
     Results of the finished folds, read from the per-patient metrics table (metrics_patient_info, filled by
     `cli.py collect`) and from the run info saved by the Trainer (fold .json and best_hyperparameters.json).
     Means and standard deviations (pstdev) are taken across test patients; accuracy-like metrics are in %.
@@ -50,6 +49,7 @@ class ResultsSummary:
             "expected_folds": EXPECTED_FOLDS.get(window_length),
         }
         summary["complete"] = summary["folds"] == summary["expected_folds"]
+
         for metric in METRICS:
             values = [patient[metric] for patient in patients if patient[metric] is not None]
             summary[metric] = (mean(values), pstdev(values)) if values else None
@@ -58,8 +58,10 @@ class ResultsSummary:
         summary["fold_seconds"] = mean(fold_seconds) if fold_seconds else None
         summary["tuning_seconds"] = tuning.get("tuning_seconds") if tuning else None
         summary["total_seconds"] = (summary["tuning_seconds"] or 0) + sum(fold_seconds) if fold_seconds or summary["tuning_seconds"] else None
+
         hosts = sorted({patient["host"] for patient in patients if patient["host"]})
         summary["hosts"] = ", ".join(hosts)
+
         return summary
 
     @staticmethod
@@ -110,7 +112,11 @@ class ResultsSummary:
 
     @staticmethod
     def read_json(path: str) -> dict | None:
+        """
+        Content of a JSON file, or None when it does not exist.
+        """
         if not os.path.exists(path):
             return None
+
         with open(path) as f:
             return json.load(f)

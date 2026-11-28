@@ -1,4 +1,5 @@
 import gc
+
 import keras
 import keras_tuner as kt
 import numpy as np
@@ -12,12 +13,15 @@ class PatientCVTuner(kt.BayesianOptimization):
 
     def run_trial(self, trial, data, labels, folds, epochs, batch_size, callbacks=None):
         """
+        Train one model per tuning fold and return the trial metrics.
+
         Args:
             folds: dict mapping each validation patient to (train_index, val_index) into data/labels.
             callbacks: Keras callbacks used in every fold (EarlyStopping resets its state at the start of each fit).
         """
         per_fold = {"val_loss": [], "val_accuracy": [], "accuracy": [], "best_epoch": []}
         results = {}
+
         for patient, (train_index, val_index) in folds.items():
             model = self.hypermodel.build(trial.hyperparameters)
             history = model.fit(
@@ -28,16 +32,20 @@ class PatientCVTuner(kt.BayesianOptimization):
                 batch_size=batch_size,
                 callbacks=callbacks,
             ).history
+
             best = int(np.argmin(history["val_loss"]))
             per_fold["val_loss"].append(history["val_loss"][best])
             per_fold["val_accuracy"].append(history["val_accuracy"][best])
             per_fold["accuracy"].append(history["accuracy"][best])
             per_fold["best_epoch"].append(best + 1)
+
             results[f"val_loss_{patient}"] = float(history["val_loss"][best])
             print(f"TUNING FOLD (validation patient) {patient}: val_loss {history['val_loss'][best]:.4f} | val_accuracy {history['val_accuracy'][best]:.4f} | best epoch {best + 1}")
+
             del model
             keras.backend.clear_session()
             gc.collect()
 
         results.update({name: float(np.mean(values)) for name, values in per_fold.items()})
+
         return results

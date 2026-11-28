@@ -1,9 +1,11 @@
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
 
 
 def plot_2d_heatmap(spectrogram, label, index, signal_type, sampling_rate):
-
+    """
+    Show one channel of a spectrogram segment (frequency x time).
+    """
     frequency_vector = [0.5, 4, 8, 12, 16, 30, 60]
 
     num_time_points = spectrogram.shape[1]

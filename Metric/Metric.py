@@ -1,9 +1,13 @@
 import numpy as np
 from sklearn.metrics import roc_auc_score
+
 from Database.DatabaseMetrics import DatabaseMetrics
 
 
 def safe_division(numerator, denominator) -> float:
+    """
+    numerator / denominator, or 0 when the denominator is 0.
+    """
     return numerator / denominator if denominator else 0.0
 
 
@@ -33,13 +37,10 @@ def compute_metrics(true_positives: int, true_negatives: int, false_positives: i
 
 class Metric:
     """
-    Class: Metric
-
     Binary classification metrics where label 1 = seizure (positive class) and 0 = normal.
     """
 
     def __init__(self, test, predictions, dataset_name: str, model_name: str, model_data_domain: str, model_window_length: int, probabilities=None, test_patient: str = ""):
-
         self.dataset_name = dataset_name
         self.model_name = model_name
         self.model_data_domain = model_data_domain
@@ -69,6 +70,9 @@ class Metric:
             self.auc = float(roc_auc_score(y_true, np.asarray(probabilities).ravel()))
 
     def all_metrics(self):
+        """
+        Print every metric of the test patient.
+        """
         print(f"[Test Patient]: {self.test_patient}")
         print(f"[True Positives]: {self.true_positives}")
         print(f"[True Negatives]: {self.true_negatives}")
@@ -85,6 +89,9 @@ class Metric:
         print(f"[AUC]: {self.auc}")
 
     def metrics_to_database(self):
+        """
+        Store the metrics of the test patient (one row of metrics_patient_info).
+        """
         database = DatabaseMetrics()
         database.insert_patient_metrics_data(
             self.dataset_name,

@@ -2,25 +2,23 @@ import json
 import os
 from statistics import mean
 from statistics import pstdev
+
+import Metric.EvaluatorConverter as Converter
 import Utils.Commons as cm
 from Database.DatabaseMetrics import DatabaseMetrics
-from Metric.Evaluation import Evaluation
-import Metric.EvaluatorConverter as Converter
 from Dataset.DatasetTypeEnum import DatasetTypeEnum
 from IA.NeuralNetworkTypeEnum import NeuralNetworkTypeEnum
+from Metric.Evaluation import Evaluation
 from Object.Signal.SignalTypeEnum import SignalTypeEnum
 
 
 class Evaluator:
     """
-    Class: Evaluator
-
     Loads the results of one configuration (one evaluation per test patient, ordered by patient,
     so lists from different configurations are paired by patient).
     """
 
     def __init__(self, dataset_type: DatasetTypeEnum, model_type: NeuralNetworkTypeEnum, signal_type: SignalTypeEnum, window_length: int):
-        """ """
         self.dataset_name = dataset_type.name
         self.model_name = model_type.name
         self.model_data_domain = signal_type.name
@@ -52,6 +50,9 @@ class Evaluator:
         self.false_positive_rate = [evaluation.false_positive_rate * 100 for evaluation in self.evaluations]
 
     def info(self):
+        """
+        Print the configuration.
+        """
         print("[MODEL INFORMATION]")
         print(f"[DATASET]: {self.dataset_name}")
         print(f"[MODEL]: {self.model_name}")
@@ -60,6 +61,9 @@ class Evaluator:
         print("------------------------------------")
 
     def samples(self):
+        """
+        Print the mean confusion-matrix counts per test patient.
+        """
         print("[SAMPLE STATISTICS]")
         print(f"[LEN]: {len(self.accuracy)}")
         print(f"[True Positives]: {mean(self.true_positives):.2f}")
@@ -70,6 +74,9 @@ class Evaluator:
         print("------------------------------------")
 
     def report(self):
+        """
+        Print the mean and standard deviation (pstdev) of each metric across test patients.
+        """
         print("[MODEL EVALUATION REPORT]")
         print(f"[Accuracy]: {mean(self.accuracy):.2f}% ± {pstdev(self.accuracy):.2f}%")
         print(f"[Precision]: {mean(self.precision):.2f}% ± {pstdev(self.precision):.2f}%")
@@ -89,11 +96,13 @@ class Evaluator:
         """
         path = f"{cm.output_dir('Hyperparameters', self.dataset_name, self.model_data_domain, self.model_name, self.window_length)}/best_hyperparameters.json"
         print("[TUNING]")
+
         if not os.path.exists(path):
             print("[NOT AVAILABLE]")
         else:
             with open(path) as f:
                 tuning = json.load(f)
+
             print(f"[TUNING PATIENTS]: {', '.join(tuning['tuning_patients'])}")
             for name, value in tuning["hyperparameters"].items():
                 print(f"[{name}]: {value}")

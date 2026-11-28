@@ -1,10 +1,12 @@
-import numpy as np
-import mne
 import re
+
+import mne
+import numpy as np
+
 import Object.Signal.SignalFactory as SignalFactory
+import Reader.ReaderCommons as Commons
 from Object.Signal.Signal import Signal
 from Object.Signal.SignalTypeEnum import SignalTypeEnum
-import Reader.ReaderCommons as Commons
 
 
 class Summary:
@@ -27,7 +29,6 @@ class Summary:
     """
 
     def __init__(self, dataset_name: str, record_name: str, file_name: str, start_time, end_time, nr_occurrence: int, start_occurrence, end_occurrence, nr_channels, ds_channels, disease_type: str):
-
         self.dataset_name = dataset_name
         self.record_name = record_name
         self.file_name = file_name
@@ -51,6 +52,9 @@ class Summary:
         return "./data/" + self.dataset_name + "/" + self.record_name + "/" + self.file_name
 
     def get_nr_occurrence(self):
+        """
+        Return the number of seizures in the file.
+        """
         return self.nr_occurrence
 
     def duration(self):
@@ -99,6 +103,7 @@ class Summary:
 
         t_mins = []
         current_time = 0
+
         while current_time + window_length <= self.duration():
             t_mins.append(current_time)
             self.signal.label_segmented.append(self.has_anomaly_in_interval(current_time, current_time + window_length))
@@ -110,12 +115,12 @@ class Summary:
     def generate_segmented_data_around_seizures(self, signal_type: SignalTypeEnum, window_length: int, overlap_shift_size: int):
         """
         Generate segmented data based on type and a specified time window around disease ocurrence.
+        All windows of the file are computed together (vectorized when the signal type supports it).
         """
         self.signal = SignalFactory.signal_by_type(signal_type, self.read_edf())
 
         t_mins = []
         for ocurrence_index in range(self.nr_occurrence):
-
             start_occurrence_time = self.start_occurrence[ocurrence_index]
             end_occurrence_time = self.end_occurrence[ocurrence_index]
             seizure_duration = end_occurrence_time - start_occurrence_time
@@ -136,7 +141,6 @@ class Summary:
                 self.signal.label_segmented.append(self.has_anomaly_in_interval(current_time, current_time + window_length))
                 current_time += overlap_shift_size
 
-        # All windows of the file are computed together (vectorized when the signal type supports it)
         self.signal.generate_segmented_data_batch(t_mins, window_length)
 
         self.signal.data_segmented = np.array(self.signal.data_segmented) if self.signal.data_segmented else None
@@ -144,6 +148,9 @@ class Summary:
         self.signal.delete_mne_data()
 
     def read_edf(self, rename=False):
+        """
+        Read the EDF file with the selected channels, in a fixed order, and the seizures as annotations.
+        """
         mne_model = mne.io.read_raw_edf(self.fullpath(), include=Commons.selected_channels(), preload=False, verbose="critical")
 
         mne_model.drop_channels(Commons.remove_channels(), on_missing="ignore")
@@ -170,8 +177,12 @@ class Summary:
         return mne_model
 
     def rename_channels(self, mne_object: mne.io.BaseRaw):
+        """
+        Rename the channels to single electrode names and set the standard 10-20 montage (topographic plots).
+        """
         replace_dict = {}
         drop_list = []
+
         for channel_name in mne_object.info["ch_names"]:
             name_change = re.findall("\\w+", channel_name)[0].title()
             if name_change in list(replace_dict.values()):

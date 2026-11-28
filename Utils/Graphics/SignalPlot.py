@@ -1,6 +1,7 @@
-from Object.Signal.SignalTypeEnum import SignalTypeEnum
 import matplotlib.pyplot as plt
 import numpy as np
+
+from Object.Signal.SignalTypeEnum import SignalTypeEnum
 
 
 def plot_signal(signal, label: str, signal_type, sampling_rate):

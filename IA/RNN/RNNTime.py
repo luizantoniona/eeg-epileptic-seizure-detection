@@ -1,5 +1,6 @@
 import keras
 import keras_tuner as kt
+
 from IA.RNN.RNNBase import RNNBase
 
 
@@ -12,6 +13,9 @@ class RNNTime(RNNBase):
         super().__init__(input_shape, window_length)
 
     def construct_model(self, hyper_param: kt.HyperParameters):
+        """
+        Build the model with the hyperparameters of the trial (or the fixed values of the final training).
+        """
         self.model = keras.models.Sequential()
         self.model.add(keras.layers.InputLayer(shape=self.input_shape))
 
@@ -25,6 +29,9 @@ class RNNTime(RNNBase):
         super().create_dense(hyper_param=hyper_param)
 
     def name(self):
+        """
+        Return the name of the model.
+        """
         return super().name()
 
     def signal(self):

@@ -1,14 +1,9 @@
 import mne
 import numpy as np
 import pywt
+
 from Object.Signal.Signal import Signal
 
-# Standard configuration from the literature (Daubechies-4, as in the related works), without parameter search.
-# At 256 Hz, 5 levels split the signal into sub-bands that match the classical EEG bands:
-#   A5: 0-4 Hz (delta) | D5: 4-8 Hz (theta) | D4: 8-16 Hz (alpha) | D3: 16-32 Hz (beta)
-#   D2: 32-64 Hz (gamma) | D1: 64-128 Hz
-# 5 is the maximum decomposition level for 1-second windows (pywt.dwt_max_level(256, "db4") == 5),
-# so the same configuration is used for every window length.
 WAVELET = "db4"
 LEVEL = 5
 
@@ -19,6 +14,12 @@ class DWTSignal(Signal):
 
     Each segment is decomposed per channel with pywt.wavedec and the coefficients of all
     sub-bands are concatenated in the order [A5, D5, D4, D3, D2, D1], giving shape (channels, n_coefficients).
+
+    Standard configuration from the literature (Daubechies-4, as in the related works), without parameter search.
+    At 256 Hz, 5 levels split the signal into sub-bands that match the classical EEG bands:
+    A5: 0-4 Hz (delta) | D5: 4-8 Hz (theta) | D4: 8-16 Hz (alpha) | D3: 16-32 Hz (beta) | D2: 32-64 Hz (gamma) |
+    D1: 64-128 Hz. 5 is the maximum decomposition level for 1-second windows (pywt.dwt_max_level(256, "db4") == 5),
+    so the same configuration is used for every window length.
     """
 
     def __init__(self, mne_object: mne.io.BaseRaw):
@@ -26,6 +27,9 @@ class DWTSignal(Signal):
 
     @staticmethod
     def transform(data: np.ndarray) -> np.ndarray:
+        """
+        DWT coefficients of every channel, concatenated as [A5, D5, D4, D3, D2, D1].
+        """
         coefficients = pywt.wavedec(data, wavelet=WAVELET, level=LEVEL, axis=-1)
         return np.concatenate(coefficients, axis=-1)
 
@@ -37,9 +41,11 @@ class DWTSignal(Signal):
         filter_length = pywt.Wavelet(WAVELET).dec_len
         details = []
         length = n_samples
+
         for _ in range(LEVEL):
             length = pywt.dwt_coeff_len(length, filter_length, mode="symmetric")
             details.append(length)
+
         return [details[-1]] + details[::-1]
 
     @staticmethod
@@ -51,6 +57,7 @@ class DWTSignal(Signal):
             lengths = DWTSignal.band_lengths(n_samples)
             if sum(lengths) == n_coefficients:
                 return lengths
+
         raise ValueError(f"No DWT decomposition produces {n_coefficients} coefficients")
 
     @staticmethod
@@ -70,9 +77,11 @@ class DWTSignal(Signal):
         index = np.concatenate([offset + (np.arange(steps) * length) // steps for offset, length in zip(offsets, lengths)])
 
         grid = np.empty((n_segments, steps, len(lengths), n_channels), dtype=np.float32)
+
         for start in range(0, n_segments, chunk_size):
             chunk = np.asarray(data[start : start + chunk_size])[:, :, index]
             grid[start : start + chunk_size] = chunk.reshape(len(chunk), n_channels, len(lengths), steps).transpose(0, 3, 2, 1)
+
         return grid
 
     def generate_data(self):

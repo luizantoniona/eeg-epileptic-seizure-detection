@@ -5,7 +5,7 @@ RANDOM_SEED = 42
 
 class Balancer:
     """
-    Class: Balancer
+    Class balancing by undersampling within each patient.
     """
 
     @staticmethod
@@ -31,6 +31,9 @@ class Balancer:
 
     @staticmethod
     def _balanced_indices(labels, indices, rng):
+        """
+        Indices of one group with as many segments of each class as the minority class (none if a class is missing).
+        """
         unique_labels, counts = np.unique(labels, return_counts=True)
 
         if len(unique_labels) < 2:

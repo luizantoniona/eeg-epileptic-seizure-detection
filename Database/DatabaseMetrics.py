@@ -3,7 +3,7 @@ from Database.Database import Database
 
 class DatabaseMetrics(Database):
     """
-    Class: DatabaseMetrics
+    Access to the metrics_patient_info table (one row per test patient of each configuration).
     """
 
     def __init__(self):
@@ -63,6 +63,7 @@ class DatabaseMetrics(Database):
                 ),
             )
             self.db.commit()
+
         except Exception as e:
             print(f"DatabaseMetrics [ERROR] {e}")
 

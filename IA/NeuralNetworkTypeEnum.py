@@ -2,6 +2,10 @@ from enum import Enum
 
 
 class NeuralNetworkTypeEnum(Enum):
+    """
+    Neural network architectures supported by the pipeline.
+    """
+
     NONE = 0
     RNN = 1
     CNN = 2
@@ -9,6 +13,9 @@ class NeuralNetworkTypeEnum(Enum):
 
 
 def neural_network_enum_by_name(neural_network_name: str) -> NeuralNetworkTypeEnum:
+    """
+    Architecture enum from its name (NONE when not mapped).
+    """
     dataset_map = {
         "RNN": NeuralNetworkTypeEnum.RNN,
         "CNN": NeuralNetworkTypeEnum.CNN,

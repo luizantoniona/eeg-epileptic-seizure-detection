@@ -1,7 +1,9 @@
-from Object.Signal.Signal import Signal
 import gc
+
 import mne
 from mne.time_frequency import psd_array_multitaper
+
+from Object.Signal.Signal import Signal
 
 
 class PSDMultitaperSignal(Signal):
@@ -24,9 +26,9 @@ class PSDMultitaperSignal(Signal):
 
     def generate_segmented_data(self, t_min, t_max):
         """
-        Generate segmented PSD data for a specified time interval.
+        Generate segmented PSD data for a specified time interval. n_jobs=1: files are already processed in
+        parallel by the Loader, so extra workers per window only add overhead.
         """
-        # n_jobs=1: files are already processed in parallel by the Loader; extra workers per window only add overhead
         psd = self.mne_data.compute_psd(method="multitaper", tmin=t_min, tmax=t_max, n_jobs=1)
 
         self.data_segmented.append(psd.get_data())
@@ -41,7 +43,9 @@ class PSDMultitaperSignal(Signal):
         """
         sfreq = self.mne_data.info["sfreq"]
         results = []
+
         for n_samples, (positions, segments) in self.raw_segments_by_length(t_mins, window_length).items():
             psds, _ = psd_array_multitaper(segments, sfreq, n_jobs=1, verbose=False)
             results.append((positions, psds))
+
         self.store_batch(len(t_mins), results)

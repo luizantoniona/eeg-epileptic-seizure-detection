@@ -1,4 +1,5 @@
 import gc
+
 import mne
 import numpy as np
 
@@ -27,18 +28,33 @@ class Signal:
         self.label_segmented: list = []
 
     def get_data(self):
+        """
+        Representation of the whole file (generate_data).
+        """
         return self.data
 
     def get_data_segmented(self):
+        """
+        Representation of each window.
+        """
         return self.data_segmented
 
     def get_label_segmented(self):
+        """
+        Label of each window.
+        """
         return self.label_segmented
 
     def generate_data(self):
+        """
+        Compute the representation of the whole file.
+        """
         raise NotImplementedError()
 
     def generate_segmented_data(self, t_min, t_max):
+        """
+        Compute the representation of the window [t_min, t_max] and append it to data_segmented.
+        """
         raise NotImplementedError()
 
     def generate_segmented_data_batch(self, t_mins: list, window_length: int):
@@ -58,9 +74,11 @@ class Signal:
             dict: {n_samples: (positions in t_mins, array (n_windows, n_channels, n_samples))}
         """
         groups: dict = {}
+
         for position, t_min in enumerate(t_mins):
             start, stop = self.mne_data._tmin_tmax_to_start_stop(t_min, t_min + window_length)
             segment = self.mne_data.get_data(start=start, stop=stop)
+
             groups.setdefault(segment.shape[-1], ([], []))
             groups[segment.shape[-1]][0].append(position)
             groups[segment.shape[-1]][1].append(segment)
@@ -75,9 +93,11 @@ class Signal:
             results: list of (positions, array) pairs, one per group of windows.
         """
         ordered = [None] * n_windows
+
         for positions, values in results:
             for position, value in zip(positions, values):
                 ordered[position] = value
+
         self.data_segmented.extend(ordered)
 
     def delete_mne_data(self):

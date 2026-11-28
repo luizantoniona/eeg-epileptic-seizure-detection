@@ -2,6 +2,7 @@ import keras
 import keras_tuner as kt
 import matplotlib.pyplot as plt
 import numpy as np
+
 from IA.TrainingDropMonitor import TrainingDropMonitor
 
 
@@ -20,25 +21,43 @@ class NNBase:
         self.predictions: np.ndarray
 
     def construct_model(self, hyper_param: kt.HyperParameters):
+        """
+        Build self.model with the hyperparameters of the trial (or the fixed values of the final training).
+        """
         raise NotImplementedError()
 
     def name(self):
+        """
+        Return the name of the architecture.
+        """
         raise NotImplementedError()
 
     def signal(self):
+        """
+        Return the signal type of the model.
+        """
         raise NotImplementedError()
 
     def create_dense_layer(self, hyper_param: kt.HyperParameters, min_value: int, max_value: int, step_value: int, default_value: int):
+        """
+        Dense layer (ReLU) whose number of units is a hyperparameter.
+        """
         dense_layer = keras.layers.Dense(hyper_param.Int(name=f"dense_{self.dense_count}", min_value=min_value, max_value=max_value, step=step_value, default=default_value), activation="relu")
         self.dense_count = self.dense_count + 1
         return dense_layer
 
     def create_dropout_layer(self, hyper_param: kt.HyperParameters, min_value: float, max_value: float, step_value: float, default_value: float):
+        """
+        Dropout layer whose rate is a hyperparameter.
+        """
         dropout_layer = keras.layers.Dropout(hyper_param.Float(name=f"dropout_{self.dropout_count}", min_value=min_value, max_value=max_value, step=step_value, default=default_value))
         self.dropout_count = self.dropout_count + 1
         return dropout_layer
 
     def compile(self, hyper_param: kt.HyperParameters):
+        """
+        Compile with Adam (learning rate as a hyperparameter) and binary cross-entropy.
+        """
         optimizer = keras.optimizers.Adam(hyper_param.Float(name="learning_rate", min_value=1e-5, max_value=1e-3, sampling="log", default=1e-3))
         self.model.compile(optimizer=optimizer, loss="binary_crossentropy", metrics=["accuracy"])
 
@@ -49,6 +68,7 @@ class NNBase:
         self.add_callbacks()
         if extra_callbacks:
             self.callbacks.extend(extra_callbacks)
+
         self.history = self.model.fit(
             train_data,
             train_labels,
@@ -56,7 +76,6 @@ class NNBase:
             batch_size=batch_size,
             validation_data=(val_data, val_labels),
             callbacks=self.callbacks,
-            # verbose=0,
         )
 
     def add_callbacks(self, monitor="val_accuracy", patience=5, min_delta=0.2):
@@ -69,7 +88,6 @@ class NNBase:
         - patience: The number of epochs to wait before stopping if no improvement, default is 1.
         - min_delta: The minimum change to qualify as an improvement, here used to define the 20% drop.
         """
-
         if not hasattr(self, "callbacks") or self.callbacks is None:
             self.callbacks = []
 

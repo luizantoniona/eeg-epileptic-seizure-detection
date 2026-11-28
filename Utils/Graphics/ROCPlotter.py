@@ -3,7 +3,9 @@ import sklearn.metrics as metrics
 
 
 class ROCPlotter:
-    """ """
+    """
+    ROC curves of several models in one figure.
+    """
 
     def __init__(self):
         self.curves = []
@@ -31,7 +33,6 @@ class ROCPlotter:
         """
         Plot all the added ROC curves.
         """
-
         for i, (fpr, tpr, _) in enumerate(self.curves):
             color = self.colors[i] if self.colors[i] is not None else "b"
             plt.plot(fpr, tpr, label=f"{self.labels[i]}", color=color)

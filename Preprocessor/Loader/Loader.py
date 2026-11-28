@@ -1,4 +1,5 @@
 import concurrent.futures
+
 import Object.SummaryConverter as Converter
 from Database.DatabaseSummary import DatabaseSummary
 from Dataset.DatasetTypeEnum import DatasetTypeEnum
@@ -10,7 +11,6 @@ OVERLAP_SHIFT_SIZE_DEFAULT = 1
 
 class Loader:
     """
-    Class: Loader
     This class provides functions to load and process summary data from a database, as well as generate various types of data and segmented data from the loaded summaries.
     """
 

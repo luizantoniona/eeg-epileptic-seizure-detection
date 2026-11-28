@@ -1,11 +1,15 @@
+import numpy as np
 from scipy.stats import friedmanchisquare
 from statsmodels.stats.multicomp import pairwise_tukeyhsd
-import numpy as np
-from Metric.Evaluator import Evaluator
+
 import Utils.Commons as cm
+from Metric.Evaluator import Evaluator
 
 
 def friedman_test_models():
+    """
+    Friedman test between architectures for each representation and window (Tukey post-test when significant).
+    """
     results = {}
 
     for signal in cm.signals():

@@ -1,12 +1,11 @@
-from Object.Summary import Summary
-from sklearn.preprocessing import MinMaxScaler
 import numpy as np
+from sklearn.preprocessing import MinMaxScaler
+
+from Object.Summary import Summary
 
 
 class Normalizer:
     """
-    Class: Normalizer
-
     This class provides functions to normalize data using MinMaxScaler.
     """
 

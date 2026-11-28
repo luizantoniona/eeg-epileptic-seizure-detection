@@ -1,13 +1,19 @@
 from Dataset.DatasetTypeEnum import dataset_enum_by_name
-from Object.Signal.SignalTypeEnum import signal_enum_by_name
 from IA.NeuralNetworkTypeEnum import neural_network_enum_by_name
+from Object.Signal.SignalTypeEnum import signal_enum_by_name
 
 
 def datasets():
+    """
+    Dataset used by the experiments.
+    """
     return dataset_enum_by_name("CHBMIT")
 
 
 def signals():
+    """
+    Representations evaluated.
+    """
     return [
         signal_enum_by_name("Time"),
         signal_enum_by_name("PSDWelch"),
@@ -18,6 +24,9 @@ def signals():
 
 
 def models():
+    """
+    Architectures evaluated.
+    """
     return [
         neural_network_enum_by_name("RNN"),
         neural_network_enum_by_name("CNN"),
@@ -33,6 +42,9 @@ def output_dir(kind: str, dataset_name: str, signal_name: str, model_name: str, 
 
 
 def windows():
+    """
+    Window lengths (s) evaluated.
+    """
     return [
         1,
         2,

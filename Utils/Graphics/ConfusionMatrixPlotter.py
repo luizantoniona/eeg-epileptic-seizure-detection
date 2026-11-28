@@ -3,12 +3,19 @@ import seaborn as sns
 
 
 class ConfusionMatrixPlotter:
+    """
+    Heatmap of pairwise p-values between configurations.
+    """
+
     def __init__(self, confusion_matrix, combinations):
         self.confusion_matrix = confusion_matrix
         self.combinations = combinations
         self.labels = [f"{model.name}-{signal.name}-{window}s" for model, signal, window in combinations]
 
     def plot(self):
+        """
+        Show the heatmap.
+        """
         plt.figure(figsize=(9, 9))
         sns.heatmap(self.confusion_matrix, xticklabels=self.labels, yticklabels=self.labels, cmap="coolwarm", cbar=False, linewidths=0.5, linecolor="black", square=True)
 
