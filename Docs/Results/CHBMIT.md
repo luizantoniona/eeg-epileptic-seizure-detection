@@ -1,6 +1,6 @@
 # Results on CHB-MIT
 
-Leave-one-patient-out cross-validation on the CHB-MIT Scalp EEG Database (protocol in [Adjust data for training](../../README.md#adjust-data-for-training) and metric definitions in [Metrics](../../README.md#metrics), in the README). Each cell is the mean ± standard deviation across the test patients (18 patients; 17 with 10 s windows); accuracy, precision, sensitivity, specificity and F1-score in %.
+Leave-one-patient-out cross-validation on the CHB-MIT Scalp EEG Database (protocol in [Adjust data for training](../../README.md#adjust-data-for-training) and metric definitions in [Metrics](../../README.md#metrics), in the README). Each cell is the mean ± standard deviation across the test patients (16 patients); accuracy, precision, sensitivity, specificity and F1-score in %.
 
 ### Evaluation of RNN
 

@@ -250,7 +250,7 @@ Used to store the evaluation of each trained model on each test patient (one row
   
   - **Remove unused channels:** Keep only the 18 channels common to all recordings.
 
-  - **Sliding window segmentation:** Segment the data into windows of 1, 2, 5 or 10 seconds, shifted by 1 second. These segments are centered around seizures to optimize time and memory usage.
+  - **Window selection:** Windows of 1, 2, 5 or 10 seconds on a 1-second grid. Seizure windows (label 1) are every window that overlaps a seizure, including onset and offset (edge) windows. Normal windows (label 0) are interictal windows drawn at random (fixed seed), as many as the seizure windows of the file, among the windows at least 10 minutes away from every seizure of the record (measured on the continuous timeline of the record, so seizures in neighbouring files count). Peri-ictal windows are never used. A further 300 windows evenly spaced along the file, without labels, are used only for the normalization statistics.
 
   - **Compute PSD (Power Spectral Density):** If the requested data is in the frequency domain, compute the Power Spectral Density (PSD) of each segment.
 
@@ -271,8 +271,8 @@ Used to store the evaluation of each trained model on each test patient (one row
       C-->D
    end
    B-->E
-   subgraph E [For each epileptic seizure]
-      F[Sliding window segmentation]
+   subgraph E [For each file]
+      F[Seizure and interictal windows]
    end
    E-->G
    G{Domain?}
@@ -294,7 +294,7 @@ Used to store the evaluation of each trained model on each test patient (one row
 
 - **Pre-processed data:** This represents the pre-processed data obtained from the previous stage of data pre-processing.
 
-- **Normalization:** The pre-processed data is normalized (min-max) per EEG file to ensure that all features have a similar scale, which helps improve the convergence speed of the training algorithm and prevents any particular feature from dominating the learning process.
+- **Normalization:** Robust z-score per recording: each segment becomes (x − median) / IQR, with the median and the interquartile range of each channel and feature taken from the statistics windows of its recording (no labels involved). Power representations (PSD and spectrogram) are log-transformed first. Seizures are a small fraction of a recording, so each recording is scaled by its own background activity, which removes amplitude differences between patients and sessions.
 
 - **Labels and patients:** Each segment is labeled as seizure (1) or normal (0) and associated with its patient.
 
@@ -302,13 +302,13 @@ Used to store the evaluation of each trained model on each test patient (one row
 
 - **Data split (by patient):** All segments of a patient always belong to the same subset, so overlapping windows are never shared between subsets.
 
-  - **Tuning patients:** 20% of the patients (sorted by total seizure duration, every fifth one; the same for every configuration) are reserved exclusively for hyperparameter tuning. Each candidate is evaluated with leave-one-patient-out over these patients (each one is the validation patient once, the others are used for training).
+  - **Tuning patients:** 6 patients, the same for every configuration, are reserved exclusively for hyperparameter tuning. They are chosen by a rule based only on the signals and annotations: subjects whose seizures barely change (or lower) the EEG amplitude (median RMS ratio seizure/interictal below 1.25) are atypical, and the 6 patients are taken in proportion to the atypical and typical groups, at evenly spaced positions of the ranking by total seizure duration within each group (`Trainer/TuningPatients.py`; the result and the ratios are saved in `data/Cache/{dataset}/tuning_patients.json`). Each candidate is evaluated with leave-one-patient-out over these patients (each one is the validation patient once, the others are used for training).
 
   - **LOPOCV:** For each remaining patient, a model is trained and tested on that patient, which is never seen during tuning or training. The other patients are split by patient into 80% for training and 20% for validation.
 
-- **Hyperparameter tuning:** Bayesian optimization (Keras Tuner; 25 trials, the first 15 drawn at random and the remaining 10 proposed by the Gaussian process) on the tuning patients, once per configuration; each trial is scored by the mean, over the tuning folds, of the lowest validation loss reached in each fold.
+- **Hyperparameter tuning:** Bayesian optimization (Keras Tuner; 25 trials, the first 15 drawn at random and the remaining 10 proposed by the Gaussian process) on the tuning patients, once per configuration; each trial is scored by the median, over the tuning folds, of the lowest validation loss reached in each fold (the median keeps a single atypical patient from driving the choice).
 
-- **Training:** Training on the training patients of each fold, with the validation patients used for early stopping and best-weight selection.
+- **Training:** Training on the training patients of each fold, with the validation patients used for early stopping and to keep the weights of the epoch with the lowest validation loss.
 
 - **Evaluation:** The model of each fold is evaluated on its test patient. Results are reported as mean ± standard deviation across test patients.
 
