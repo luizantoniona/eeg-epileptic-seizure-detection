@@ -76,6 +76,8 @@ class Queue:
             item.history.append(f"{item.added} added")
             items.append(item)
 
+        Queue.log_event(f"added item {item.id} ({item.label()})")
+
         return item
 
     @staticmethod
@@ -90,7 +92,18 @@ class Queue:
 
             items.remove(item)
 
+        Queue.log_event(f"removed item {item.id} ({item.label()}, {item.status})")
+
         return item
+
+    @staticmethod
+    def log_event(message: str):
+        """
+        Record a queue event in data/logs/queue.log (QueueRunner imports Queue, so it is imported here).
+        """
+        from Queue.QueueRunner import QueueRunner
+
+        QueueRunner.log(message)
 
     @staticmethod
     def find(items: list[QueueItem], item_id: int) -> QueueItem:
