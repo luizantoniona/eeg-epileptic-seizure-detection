@@ -5,6 +5,8 @@ from Database.DatabaseSummary import DatabaseSummary
 from Dataset.DatasetTypeEnum import DatasetTypeEnum
 from Object.Signal.SignalTypeEnum import SignalTypeEnum
 from Object.Summary import Summary
+from Preprocessor.Normalizer.Normalizer import Normalizer
+from Preprocessor.Segmenter.Segmenter import Segmenter
 
 OVERLAP_SHIFT_SIZE_DEFAULT = 1
 
@@ -22,7 +24,7 @@ class Loader:
         summaries = []
 
         database = DatabaseSummary()
-        db_objects = database.summaries(dataset_type)
+        db_objects = database.summaries(dataset_type.name)
 
         for db_object in db_objects:
             summaries.append(Converter.model_from_tuple(db_object))
@@ -59,33 +61,39 @@ class Loader:
         return summaries
 
     @staticmethod
-    def load_segmented_data(summaries: list[Summary], signal_type: SignalTypeEnum, window_length: int, overlap_shift_size: int = OVERLAP_SHIFT_SIZE_DEFAULT, full_file=False, max_workers=8) -> None:
+    def load_segmented_data(summaries: list[Summary], signal_type: SignalTypeEnum, window_length: int, overlap_shift_size: int = OVERLAP_SHIFT_SIZE_DEFAULT, full_file=False, max_workers=8) -> list[Summary]:
         """
-        Generate segmented data of specified type for a list of Summary objects.
+        Choose the windows of every file (Segmenter: seizure windows + interictal windows; or every window of the
+        file with full_file), compute their representation and the normalization statistics of each recording
+        (summary.statistics = (median, IQR)).
 
-        Args:
-        - summaries (list[Summary]): List of Summary objects to process.
-        - signal_type (SignalTypeEnum): Type of signal data to generate ("Time", "PSD", "Spectrogram").
-        - window_length (int): Length of the time window wich the data will be segmented.
-        - overlap_shift_size (int): Lenght of the overlap shift.
-        - full_file (bool, optional): Whether to generate full file data. Defaults to False.
+        The windows are chosen sequentially, so the random choice of the interictal windows does not depend on the
+        thread order. The statistics windows are reduced to the statistics inside each thread and discarded, so they
+        never accumulate in memory.
+
+        Returns:
+            list[Summary]: the summaries with at least one window.
         """
+        if not summaries or window_length <= 0:
+            print("NO SUMMARIES OR INVALID WINDOW LENGTH.")
+            return []
+
+        if full_file:
+            for summary in summaries:
+                Segmenter.plan_full_file(summary, window_length, shift=overlap_shift_size)
+        else:
+            Segmenter.plan(summaries, window_length)
+
+        summaries = [summary for summary in summaries if summary.window_starts]
 
         def generate(summary: Summary):
-            print(f"GENERATING:{signal_type.name} WINDOW:{str(window_length)} FILE:{summary.file_name}")
+            print(f"GENERATING:{signal_type.name} WINDOW:{str(window_length)} FILE:{summary.file_name} WINDOWS:{len(summary.window_starts)}")
+            summary.generate_segmented_data(signal_type=signal_type, window_length=window_length)
 
-            if full_file:
-                summary.generate_segmented_data_full_file(signal_type=signal_type, window_length=window_length, overlap_shift_size=overlap_shift_size)
-            else:
-                summary.generate_segmented_data_around_seizures(signal_type=signal_type, window_length=window_length, overlap_shift_size=overlap_shift_size)
-
-        if not summaries:
-            print("NO SUMMARIES. EXITING.")
-            return
-
-        if window_length <= 0:
-            print("INVALID WINDOW LENGTH. EXITING.")
-            return
+            summary.statistics = Normalizer.recording_statistics(summary.statistics_windows, signal_type)
+            del summary.statistics_windows
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
-            executor.map(generate, summaries)
+            list(executor.map(generate, summaries))
+
+        return summaries

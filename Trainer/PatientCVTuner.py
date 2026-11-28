@@ -7,13 +7,15 @@ import numpy as np
 
 class PatientCVTuner(kt.BayesianOptimization):
     """
-    Bayesian optimization whose trial score is the mean, over leave-one-patient-out folds of the tuning patients,
-    of the best validation loss of each fold (each fold trained with early stopping on its validation patient).
+    Bayesian optimization whose trial score is the median, over the leave-one-patient-out folds of the tuning
+    patients, of the best validation loss of each fold (each fold trained with early stopping on its validation
+    patient). The median keeps a single atypical patient, whose loss stays high for any hyperparameters, from
+    driving the choice towards conservative models (predictions near 0.5), which a plain mean allows.
     """
 
     def run_trial(self, trial, data, labels, folds, epochs, batch_size, callbacks=None):
         """
-        Train one model per tuning fold and return the trial metrics.
+        Train one model per tuning fold and return the trial metrics (median over the folds).
 
         Args:
             folds: dict mapping each validation patient to (train_index, val_index) into data/labels.
@@ -46,6 +48,6 @@ class PatientCVTuner(kt.BayesianOptimization):
             keras.backend.clear_session()
             gc.collect()
 
-        results.update({name: float(np.mean(values)) for name, values in per_fold.items()})
+        results.update({name: float(np.median(values)) for name, values in per_fold.items()})
 
         return results

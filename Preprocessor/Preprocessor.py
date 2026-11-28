@@ -4,6 +4,7 @@ import os
 import mne
 import numpy as np
 
+import Dataset.Dataset as Dataset
 from Dataset.DatasetTypeEnum import DatasetTypeEnum
 from IA.NeuralNetworkTypeEnum import NeuralNetworkTypeEnum
 from Object.Signal.SignalTypeEnum import SignalTypeEnum
@@ -13,41 +14,32 @@ from Preprocessor.Loader.Loader import Loader
 from Preprocessor.Normalizer.Normalizer import Normalizer
 from Preprocessor.Transposer.Transposer import Transposer
 
-NORMAL_LABEL = "normal"
-
 CACHE_DIR = "data/Cache"
 
-SAME_SUBJECT_RECORDS = {"chb21": "chb01"}
-
-
-def patient_id(record_name: str) -> str:
-    """
-    Return the subject identifier for a record, merging records of the same subject.
-
-    In CHB-MIT, case chb21 was recorded from the same subject as chb01 (1.5 years later). Both records must belong
-    to the same group, otherwise the patient-wise split leaks data.
-    """
-    return SAME_SUBJECT_RECORDS.get(record_name, record_name)
+NORMALIZATION = "robust_per_recording"
+NORMALIZATIONS = {
+    "robust_per_recording": Normalizer.robust_per_recording,
+    "minmax_per_file": Normalizer.minmax_per_file,
+}
 
 
 class Preprocessor:
     """
-    The Preprocessor class provides static methods to handle the end-to-end data preprocessing pipeline,
-    including data loading, normalization, balancing, and transposition.
+    End-to-end preprocessing: window selection (Segmenter), representation, balancing, normalization and
+    transposition for the model. Labels are 1 = seizure (positive class) and 0 = normal (interictal).
 
-    Labels are encoded explicitly as 1 = seizure (positive class) and 0 = normal.
+    Cache (data/Cache/{dataset}/{signal}/{window}/):
+    - data.npy: raw representation; labels.npy; groups.npy (subject of each segment); files.npy (recording);
+    - stats.npz: normalization statistics of each recording (median and IQR per channel x feature, label-free);
+    - {normalization}.npy: normalized data, derived from data.npy (one file per method, so changing the
+      normalization does not recompute the representations).
+    Delete the folder whenever the segmentation or the representation code changes.
     """
 
     @staticmethod
     def preprocess(dataset_type: DatasetTypeEnum, signal_type: SignalTypeEnum, model_type: NeuralNetworkTypeEnum, window_length: int):
         """
-        Preprocess the data by loading, normalizing, balancing, and transposing it.
-
-        Args:
-            dataset_type (DatasetTypeEnum): Type of dataset to load.
-            signal_type (SignalTypeEnum): Type of signal to load.
-            model_type (NeuralNetworkTypeEnum): Type of neural network model to use for data adaptation.
-            window_length (int): Length of the window used for segmenting the data.
+        Normalized data transposed for the model.
 
         Returns:
             tuple: Processed data, labels (1 = seizure) and patient groups (one per segment).
@@ -60,98 +52,126 @@ class Preprocessor:
         return data, labels, groups
 
     @staticmethod
-    def load(dataset_type: DatasetTypeEnum, signal_type: SignalTypeEnum, window_length: int, use_cache: bool = True):
+    def load(dataset_type: DatasetTypeEnum, signal_type: SignalTypeEnum, window_length: int):
         """
-        Load, segment, normalize and balance the data. This part does not depend on the neural network,
-        so it can be computed once per (signal type, window) and reused for every architecture by applying
-        only Transposer.transpose for each model.
-
-        With use_cache, the result is saved in data/Cache/{dataset}/{signal}/{window}/ and reloaded on the next
-        calls (data memory-mapped, so only the indexed parts are read into RAM). Delete the cache folder whenever
-        the preprocessing code or the dataset changes. groups.npy is saved last and marks the cache as complete.
-        After computing, the array is freed and the saved one is used memory-mapped, as on later calls: otherwise
-        the whole array would stay in RAM for the rest of the run (every architecture of this representation and window).
-
-        Returns:
-            tuple: Data (segments, channels, ...), labels (1 = seizure) and patient groups (one per segment).
+        Normalized data (memory-mapped), labels and groups, computed once per (signal type, window) and reused by
+        every architecture (only Transposer.transpose depends on the model).
         """
         cache_dir = f"{CACHE_DIR}/{dataset_type.name}/{signal_type.name}/{window_length}"
+        complete = os.path.exists(f"{cache_dir}/groups.npy")
 
-        if use_cache and os.path.exists(f"{cache_dir}/groups.npy"):
-            print(f"LOADING PREPROCESSED DATA FROM CACHE: {cache_dir}")
-            data = np.load(f"{cache_dir}/data.npy", mmap_mode="r")
-            labels = np.load(f"{cache_dir}/labels.npy")
-            groups = np.load(f"{cache_dir}/groups.npy")
-            return data, labels, groups
+        if complete and not os.path.exists(f"{cache_dir}/stats.npz"):
+            raise RuntimeError(f"{cache_dir} was created by an older preprocessing (no stats.npz): delete it")
 
-        data, labels, groups = Preprocessor._compute(dataset_type, signal_type, window_length)
+        if not complete:
+            Preprocessor.compute_raw_cache(dataset_type, signal_type, window_length, cache_dir)
 
-        if use_cache:
-            os.makedirs(cache_dir, exist_ok=True)
-            np.save(f"{cache_dir}/data.npy", data)
-            np.save(f"{cache_dir}/labels.npy", labels)
-            np.save(f"{cache_dir}/groups.npy", groups)
+        normalized_path = f"{cache_dir}/{NORMALIZATION}.npy"
+        if not os.path.exists(normalized_path):
+            Preprocessor.normalize_cache(cache_dir, normalized_path, signal_type)
 
-            del data
-            gc.collect()
-            data = np.load(f"{cache_dir}/data.npy", mmap_mode="r")
+        print(f"LOADING PREPROCESSED DATA FROM CACHE: {normalized_path}")
+        data = np.load(normalized_path, mmap_mode="r")
+        labels = np.load(f"{cache_dir}/labels.npy")
+        groups = np.load(f"{cache_dir}/groups.npy")
 
         return data, labels, groups
 
     @staticmethod
-    def _compute(dataset_type: DatasetTypeEnum, signal_type: SignalTypeEnum, window_length: int):
+    def compute_raw_cache(dataset_type: DatasetTypeEnum, signal_type: SignalTypeEnum, window_length: int, cache_dir: str):
         """
-        Segment, normalize and balance every seizure file of the dataset.
+        Segment every seizure file, balance per patient and save the raw cache. groups.npy is saved last and marks
+        the cache as complete.
         """
         mne.utils.set_log_level("CRITICAL")
 
         summaries = Loader.load_anomalous_summaries(dataset_type=dataset_type)
+        summaries = Loader.load_segmented_data(summaries, signal_type=signal_type, window_length=window_length)
 
-        Loader.load_segmented_data(summaries, signal_type=signal_type, window_length=window_length)
-
-        Normalizer.normalize(summaries=summaries)
-
-        data, labels, groups = Preprocessor.prepare(summaries=summaries)
-
+        data, labels, groups, files, statistics = Preprocessor.prepare(summaries=summaries)
         del summaries
         gc.collect()
 
-        data, labels, groups = Balancer.balance(data=data, labels=labels, groups=groups)
-        print("PATIENTS:", len(np.unique(groups)))
+        selected = Balancer.balanced_indices(labels, groups)
+        print("PATIENTS:", len(np.unique(groups[selected])), "| SEGMENTS:", len(selected))
 
-        return data, labels, groups
+        os.makedirs(cache_dir, exist_ok=True)
+
+        np.save(f"{cache_dir}/data.npy", data[selected])
+        del data
+        gc.collect()
+
+        Preprocessor.save_statistics(f"{cache_dir}/stats.npz", statistics)
+        np.save(f"{cache_dir}/labels.npy", labels[selected])
+        np.save(f"{cache_dir}/files.npy", files[selected])
+        np.save(f"{cache_dir}/groups.npy", groups[selected])
+
+    @staticmethod
+    def normalize_cache(cache_dir: str, normalized_path: str, signal_type: SignalTypeEnum):
+        """
+        Normalize the raw cache into {normalization}.npy, written as .part first so an interrupted run never
+        leaves an incomplete file that looks valid.
+        """
+        raw = np.load(f"{cache_dir}/data.npy", mmap_mode="r")
+        files = np.load(f"{cache_dir}/files.npy")
+        statistics = Preprocessor.load_statistics(f"{cache_dir}/stats.npz")
+
+        partial_path = normalized_path + ".part.npy"
+        out = np.lib.format.open_memmap(partial_path, mode="w+", dtype=np.float32, shape=raw.shape)
+
+        NORMALIZATIONS[NORMALIZATION](raw, files, out, signal_type, statistics)
+
+        out.flush()
+        del out
+        os.replace(partial_path, normalized_path)
+
+    @staticmethod
+    def save_statistics(path: str, statistics: dict):
+        """
+        Save {recording: (median, IQR)} as stacked arrays.
+        """
+        names = sorted(statistics)
+
+        np.savez(
+            path,
+            files=np.array(names),
+            median=np.stack([statistics[name][0] for name in names]),
+            iqr=np.stack([statistics[name][1] for name in names]),
+        )
+
+    @staticmethod
+    def load_statistics(path: str) -> dict:
+        """
+        {recording: (median, IQR)} saved by save_statistics.
+        """
+        saved = np.load(path)
+
+        return {str(name): (median, iqr) for name, median, iqr in zip(saved["files"], saved["median"], saved["iqr"])}
 
     @staticmethod
     def prepare(summaries: list[Summary]):
         """
-        Prepares data by concatenating segmented data, labels and patient groups from the provided summaries.
-        Data is float32: Keras casts inputs to float32 anyway, so training is unchanged while memory is halved.
-
-        Args:
-            summaries (list[Summary]): List of Summary objects containing data segments and labels.
+        Concatenate the segments of every summary. Data is float32: Keras casts inputs to float32 anyway, so
+        training is unchanged while memory is halved.
 
         Returns:
-            tuple: Segmented data (ndarray), binary labels (ndarray, 1 = seizure) and patient groups (ndarray).
+            tuple: segments (float32), labels (1 = seizure), subject of each segment, recording of each segment and
+            the normalization statistics of each recording.
         """
-        all_segmented_data = np.concatenate([np.asarray(summary.signal.get_data_segmented(), dtype=np.float32) for summary in summaries])
-        all_segmented_label = np.concatenate([summary.signal.get_label_segmented() for summary in summaries])
-        all_groups = np.concatenate([[patient_id(summary.record_name)] * len(summary.signal.get_label_segmented()) for summary in summaries])
+        data = np.concatenate([np.asarray(summary.signal.get_data_segmented(), dtype=np.float32) for summary in summaries])
+        labels = np.concatenate([summary.signal.get_label_segmented() for summary in summaries]).astype(np.int32)
 
-        all_segmented_label = (all_segmented_label != NORMAL_LABEL).astype(np.int32)
+        groups = np.concatenate([[Dataset.subject_of(summary.dataset_name, summary.record_name)] * len(summary.window_starts) for summary in summaries])
+        files = np.concatenate([[summary.file_name] * len(summary.window_starts) for summary in summaries])
 
-        return all_segmented_data, all_segmented_label, all_groups
+        statistics = {summary.file_name: summary.statistics for summary in summaries}
+
+        return data, labels, groups, files, statistics
 
     @staticmethod
     def preprocess_with_file_name(dataset_type: DatasetTypeEnum, signal_type: SignalTypeEnum, model_type: NeuralNetworkTypeEnum, window_length: int, overlap_shift_size: int, file_name: str = ""):
         """
-        Preprocess a single file by loading, normalizing and transposing it (no balancing).
-
-        Args:
-            dataset_type (DatasetTypeEnum): Type of dataset to load.
-            signal_type (SignalTypeEnum): Type of signal to load.
-            model_type (NeuralNetworkTypeEnum): Type of neural network model to use for data adaptation.
-            window_length (int): Length of the window used for segmenting the data.
-            file_name (str): Name of the file to preprocess.
+        Every window of a single file, normalized and transposed (no balancing), for error analysis.
 
         Returns:
             tuple: Processed data, labels (1 = seizure) and patient groups.
@@ -159,16 +179,15 @@ class Preprocessor:
         mne.utils.set_log_level("CRITICAL")
 
         summaries = Loader.load_summary(dataset_type=dataset_type, file_name=file_name)
+        summaries = Loader.load_segmented_data(summaries, signal_type=signal_type, window_length=window_length, overlap_shift_size=overlap_shift_size, full_file=True)
 
-        Loader.load_segmented_data(summaries, signal_type=signal_type, window_length=window_length, overlap_shift_size=overlap_shift_size)
-
-        Normalizer.normalize(summaries=summaries)
-
-        data, labels, groups = Preprocessor.prepare(summaries=summaries)
-
+        data, labels, groups, files, statistics = Preprocessor.prepare(summaries=summaries)
         del summaries
         gc.collect()
 
-        data = Transposer.transpose(signal_type=signal_type, model_type=model_type, data=data)
+        normalized = np.empty_like(data)
+        NORMALIZATIONS[NORMALIZATION](data, files, normalized, signal_type, statistics)
+
+        data = Transposer.transpose(signal_type=signal_type, model_type=model_type, data=normalized)
 
         return data, labels, groups

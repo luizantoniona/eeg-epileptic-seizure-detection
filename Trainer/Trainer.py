@@ -3,17 +3,16 @@ Module: Trainer
 
 Patient-independent evaluation with leave-one-patient-out cross-validation (LOPOCV).
 
-1) Tuning patients (patient-wise version of the original "20% of the dataset reserved for tuning"):
-   ~20% of the patients are selected once (deterministic rule, identical for every configuration) and used
-   EXCLUSIVELY for hyperparameter tuning (Keras Tuner, Bayesian optimization: 15 random trials, then 10
-   trials proposed by the Gaussian process). Each trial is evaluated with
-   leave-one-patient-out over the tuning patients (each one is the validation patient once, the others are
-   the training patients) and scored by the mean validation loss. Tuning runs once per configuration.
+1) Tuning patients: 6 patients selected once by a deterministic rule (Trainer/TuningPatients.py, identical for
+   every configuration) and used EXCLUSIVELY for hyperparameter tuning (Keras Tuner, Bayesian optimization:
+   15 random trials, then 10 trials proposed by the Gaussian process). Each trial is evaluated with
+   leave-one-patient-out over the tuning patients and scored by the median, over the folds, of the best validation
+   loss of each fold. Tuning runs once per configuration.
 2) LOPOCV on the remaining patients. For each patient P:
     - test set: all segments of patient P (never seen during tuning or training);
     - the other evaluation patients are split BY PATIENT into training and validation patients;
-    - the final model (best hyperparameters of step 1) is trained on the training patients, with the
-      validation patients used for best-weight selection / early stopping;
+    - the final model (best hyperparameters of step 1) is trained on the training patients; the validation
+      patients are used for early stopping and to keep the weights of the epoch with the lowest validation loss;
     - metrics are computed on patient P and stored (one row per test patient).
 
 Since all segments of a patient (including overlapping windows of the same seizure) are kept in a single
@@ -39,9 +38,12 @@ from IA.NeuralNetworkTypeEnum import NeuralNetworkTypeEnum
 from IA.NNBase import NNBase
 from Metric.Metric import Metric
 from Object.Signal.SignalTypeEnum import SignalTypeEnum
-from Preprocessor.Loader.Loader import Loader
-from Preprocessor.Preprocessor import patient_id
 from Trainer.PatientCVTuner import PatientCVTuner
+from Trainer.TuningPatients import tuning_patients
+
+# Version of the experimental protocol (segmentation, normalization, tuning patients, search space, selection).
+# Saved hyperparameters and folds of another version are never reused.
+PROTOCOL_VERSION = "3"
 
 NR_EPOCHS = 100
 BATCH_SIZE = 16
@@ -53,9 +55,6 @@ TUNER_PROJECT = "tuning_bo"
 
 # Early stopping on validation loss (validation PATIENTS), same patience in tuning and final training.
 EARLY_STOPPING_PATIENCE = 10
-
-# Fraction of the patients reserved exclusively for hyperparameter tuning (same patients for every configuration).
-TUNING_PATIENT_FRACTION = 0.2
 
 # Fraction of the training patients used as validation patients (in tuning and in each LOPOCV fold).
 VALIDATION_PATIENT_FRACTION = 0.2
@@ -71,23 +70,9 @@ class Trainer:
     @staticmethod
     def tuning_patients(dataset_type: DatasetTypeEnum) -> list:
         """
-        Deterministic set of patients reserved for tuning, stratified by amount of data: patients are sorted by
-        total seizure duration and every k-th one is taken (k = 1 / TUNING_PATIENT_FRACTION, i.e. the 5th, 10th, ...).
-        A random draw could pick only small patients, leaving too few segments to tune the models.
-        The ranking uses every patient of the dataset (not only those with segments in `groups`), and the seizure
-        duration does not depend on the window length, so the same patients are reserved for every configuration.
-        (With 10 s windows a patient with very short seizures can have no balanced segment; ranking only the
-        patients present would shift the selection.)
+        Patients reserved for tuning (rule in Trainer/TuningPatients.py; same patients for every configuration).
         """
-        seizure_seconds = {}
-        for summary in Loader.load_anomalous_summaries(dataset_type=dataset_type):
-            patient = patient_id(summary.record_name)
-            duration = sum(end - start for start, end in zip(summary.start_occurrence, summary.end_occurrence))
-            seizure_seconds[patient] = seizure_seconds.get(patient, 0) + duration
-
-        ordered = sorted(seizure_seconds, key=lambda p: (seizure_seconds[p], p))
-        step = int(round(1 / TUNING_PATIENT_FRACTION))
-        return sorted(ordered[step - 1 :: step])
+        return tuning_patients(dataset_type)
 
     @staticmethod
     def train(dataset_type: DatasetTypeEnum, model_type: NeuralNetworkTypeEnum, signal_type: SignalTypeEnum, window_length: int, data, labels, groups, test_patients=None, tune_only=False):
@@ -101,12 +86,12 @@ class Trainer:
                            and the folds of one configuration can be split across machines.
             tune_only: only run (or load) the hyperparameter tuning, without training any fold.
         """
-        tuning_patients = Trainer.tuning_patients(dataset_type)
-        evaluation_patients = sorted(p for p in np.unique(groups) if p not in tuning_patients)
-        print(f"TUNING patients ({len(tuning_patients)}): {tuning_patients}")
+        tuning = Trainer.tuning_patients(dataset_type)
+        evaluation_patients = sorted(p for p in np.unique(groups) if p not in tuning)
+        print(f"TUNING patients ({len(tuning)}): {tuning}")
         print(f"LOPOCV patients ({len(evaluation_patients)}): {evaluation_patients}")
 
-        tuning_mask = np.isin(groups, tuning_patients)
+        tuning_mask = np.isin(groups, tuning)
         evaluation_index = np.where(~tuning_mask)[0]
 
         best_hps = Trainer.tune_once(dataset_type, model_type, signal_type, window_length, data, labels, groups, np.where(tuning_mask)[0])
@@ -125,56 +110,64 @@ class Trainer:
             keras.utils.set_random_seed(RANDOM_SEED)
 
             try:
-                test_index = evaluation_index[groups[evaluation_index] == test_patient]
-                development_index = evaluation_index[groups[evaluation_index] != test_patient]
-                train_index, val_index = Trainer.split_validation_patients(groups, development_index)
-
-                print(f"TRAIN patients: {sorted(np.unique(groups[train_index]))}")
-                print(f"VAL patients:   {sorted(np.unique(groups[val_index]))}")
-                print(f"TEST patient:   {test_patient} ({len(test_index)} segments)")
-
-                X_train, y_train = data[train_index], labels[train_index]
-                X_val, y_val = data[val_index], labels[val_index]
-                X_test, y_test = data[test_index], labels[test_index]
-
-                neural_network_model = Trainer.build_and_compile_model(model_type, signal_type, window_length, X_train[0].shape, best_hps)
-
-                Trainer.reset_gpu_peak_memory()
-                start = time.perf_counter()
-                neural_network_model.fit(X_train, y_train, num_epochs=NR_EPOCHS, batch_size=BATCH_SIZE, val_data=X_val, val_labels=y_val, extra_callbacks=Trainer.early_stopping(EARLY_STOPPING_PATIENCE))
-                training_seconds = time.perf_counter() - start
-                gpu_peak_memory_mb = Trainer.gpu_peak_memory_mb()
-
-                start = time.perf_counter()
-                neural_network_model.predict_classes(X_test)
-                inference_seconds = time.perf_counter() - start
-
-                run_info = {
-                    "test_patient": str(test_patient),
-                    "train_patients": sorted(str(p) for p in np.unique(groups[train_index])),
-                    "validation_patients": sorted(str(p) for p in np.unique(groups[val_index])),
-                    "train_segments": int(len(train_index)),
-                    "validation_segments": int(len(val_index)),
-                    "test_segments": int(len(test_index)),
-                    "trainable_parameters": int(neural_network_model.model.count_params()),
-                    "epochs_trained": int(len(neural_network_model.history.history["loss"])),
-                    "training_seconds": round(training_seconds, 3),
-                    "gpu_peak_memory_mb": gpu_peak_memory_mb,
-                    "inference_seconds_test_set": round(inference_seconds, 3),
-                    "inference_ms_per_window_batch": round(1000 * inference_seconds / len(test_index), 4),
-                    "inference_ms_single_window": Trainer.single_window_latency_ms(neural_network_model, X_test),
-                    "machine": Trainer.machine_info(),
-                }
-
-                Trainer.evaluate_metrics(y_test, dataset_type, model_type, signal_type, window_length, neural_network_model, test_patient, run_info)
-
-                del X_train, y_train, X_val, y_val, X_test, neural_network_model
+                Trainer.run_fold(dataset_type, model_type, signal_type, window_length, data, labels, groups, evaluation_index, test_patient, best_hps)
 
             except Exception as e:
                 print(f"FOLD {test_patient} FAILED: {e}")
 
             finally:
                 Trainer.clear_memory()
+
+    @staticmethod
+    def run_fold(dataset_type, model_type, signal_type, window_length, data, labels, groups, evaluation_index, test_patient, best_hps):
+        """
+        Train on the training patients of the fold, select by the validation patients and evaluate the test patient.
+        """
+        test_index = evaluation_index[groups[evaluation_index] == test_patient]
+        development_index = evaluation_index[groups[evaluation_index] != test_patient]
+        train_index, val_index = Trainer.split_validation_patients(groups, development_index)
+
+        print(f"TRAIN patients: {sorted(np.unique(groups[train_index]))}")
+        print(f"VAL patients:   {sorted(np.unique(groups[val_index]))}")
+        print(f"TEST patient:   {test_patient} ({len(test_index)} segments)")
+
+        X_train, y_train = data[train_index], labels[train_index]
+        X_val, y_val = data[val_index], labels[val_index]
+        X_test, y_test = data[test_index], labels[test_index]
+
+        neural_network_model = Trainer.build_and_compile_model(model_type, signal_type, window_length, X_train[0].shape, best_hps)
+
+        Trainer.reset_gpu_peak_memory()
+        start = time.perf_counter()
+        neural_network_model.fit(X_train, y_train, num_epochs=NR_EPOCHS, batch_size=BATCH_SIZE, val_data=X_val, val_labels=y_val, extra_callbacks=Trainer.early_stopping(EARLY_STOPPING_PATIENCE))
+        training_seconds = time.perf_counter() - start
+        gpu_peak_memory_mb = Trainer.gpu_peak_memory_mb()
+
+        start = time.perf_counter()
+        neural_network_model.predict_classes(X_test)
+        inference_seconds = time.perf_counter() - start
+
+        history = neural_network_model.history.history
+        run_info = {
+            "protocol_version": PROTOCOL_VERSION,
+            "test_patient": str(test_patient),
+            "train_patients": sorted(str(p) for p in np.unique(groups[train_index])),
+            "validation_patients": sorted(str(p) for p in np.unique(groups[val_index])),
+            "train_segments": int(len(train_index)),
+            "validation_segments": int(len(val_index)),
+            "test_segments": int(len(test_index)),
+            "trainable_parameters": int(neural_network_model.model.count_params()),
+            "epochs_trained": int(len(history["loss"])),
+            "best_epoch": int(np.argmin(history["val_loss"])) + 1,
+            "training_seconds": round(training_seconds, 3),
+            "gpu_peak_memory_mb": gpu_peak_memory_mb,
+            "inference_seconds_test_set": round(inference_seconds, 3),
+            "inference_ms_per_window_batch": round(1000 * inference_seconds / len(test_index), 4),
+            "inference_ms_single_window": Trainer.single_window_latency_ms(neural_network_model, X_test),
+            "machine": Trainer.machine_info(),
+        }
+
+        Trainer.evaluate_metrics(y_test, dataset_type, model_type, signal_type, window_length, neural_network_model, test_patient, run_info)
 
     @staticmethod
     def reset_gpu_peak_memory():
@@ -225,7 +218,7 @@ class Trainer:
     @staticmethod
     def early_stopping(patience):
         """
-        Only stops training. Best weights (by validation accuracy) are restored by TrainingDropMonitor at train end.
+        Only stops training. The best weights (lowest validation loss) are restored by TrainingDropMonitor at train end.
         """
         if patience is None:
             return []
@@ -236,10 +229,10 @@ class Trainer:
     def tune_once(dataset_type: DatasetTypeEnum, model_type: NeuralNetworkTypeEnum, signal_type: SignalTypeEnum, window_length: int, data, labels, groups, tuning_index):
         """
         Hyperparameter search on the reserved tuning patients only, each trial scored by leave-one-patient-out over
-        those patients (see PatientCVTuner). Runs once per configuration:
-        when best_hyperparameters.json already exists (e.g. copied from the machine that ran the tuning), it is loaded
-        instead, so folds run on different machines use the same hyperparameters. An interrupted search is resumed
-        from the tuner directory (the time of the interrupted part is not recorded).
+        those patients (see PatientCVTuner). Runs once per configuration: when best_hyperparameters.json already
+        exists (e.g. copied from the machine that ran the tuning), it is loaded instead, so folds run on different
+        machines use the same hyperparameters. An interrupted search is resumed from the tuner directory (the time
+        of the interrupted part is not recorded).
         """
         hps_file = f"{Trainer.fold_dir('Hyperparameters', dataset_type, model_type, signal_type, window_length)}/best_hyperparameters.json"
 
@@ -247,7 +240,9 @@ class Trainer:
             with open(hps_file) as f:
                 saved = json.load(f)
 
+            Trainer.check_protocol(saved, hps_file)
             print(f"USING SAVED HYPERPARAMETERS: {hps_file}")
+
             return Trainer.hyperparameters_from_values(saved["hyperparameters"])
 
         folds = {}
@@ -265,8 +260,9 @@ class Trainer:
         with open(hps_file, "w") as f:
             json.dump(
                 {
+                    "protocol_version": PROTOCOL_VERSION,
                     "tuning_patients": sorted(str(p) for p in np.unique(groups[tuning_index])),
-                    "tuning_scheme": "leave-one-patient-out over the tuning patients; score = mean best validation loss",
+                    "tuning_scheme": "leave-one-patient-out over the tuning patients; score = median over the folds of the best validation loss",
                     "tuning_search": {"method": "Bayesian optimization (Gaussian process)", "trials": TUNER_MAX_TRIALS, "initial_random_trials": TUNER_INITIAL_POINTS, "seed": RANDOM_SEED},
                     "tuning_folds": {patient: {"train_segments": int(len(train)), "validation_segments": int(len(val))} for patient, (train, val) in folds.items()},
                     "tuning_seconds": round(tuning_seconds, 3),
@@ -280,6 +276,15 @@ class Trainer:
         Trainer.clear_memory()
 
         return best_hps
+
+    @staticmethod
+    def check_protocol(saved: dict, path: str):
+        """
+        Refuse results produced by another version of the protocol (they would be silently reused when resuming).
+        """
+        version = saved.get("protocol_version")
+        if version != PROTOCOL_VERSION:
+            raise RuntimeError(f"{path} is from protocol version {version}, current is {PROTOCOL_VERSION}: archive the old results first")
 
     @staticmethod
     def hyperparameters_from_values(values: dict) -> kt.HyperParameters:
@@ -376,9 +381,17 @@ class Trainer:
     @staticmethod
     def fold_done(dataset_type, model_type, signal_type, window_length, test_patient) -> bool:
         """
-        Whether the fold was completed (predictions saved).
+        Whether the fold was completed (predictions saved) under the current protocol.
         """
-        return os.path.exists(f"{Trainer.fold_dir('Predictions', dataset_type, model_type, signal_type, window_length)}/{test_patient}.npz")
+        predictions_dir = Trainer.fold_dir("Predictions", dataset_type, model_type, signal_type, window_length)
+        if not os.path.exists(f"{predictions_dir}/{test_patient}.npz"):
+            return False
+
+        info_path = f"{predictions_dir}/{test_patient}.json"
+        with open(info_path) as f:
+            Trainer.check_protocol(json.load(f), info_path)
+
+        return True
 
     @staticmethod
     def save_model(dataset_type: DatasetTypeEnum, model_type: NeuralNetworkTypeEnum, signal_type: SignalTypeEnum, window_length: int, test_patient: str, neural_network_model: NNBase):

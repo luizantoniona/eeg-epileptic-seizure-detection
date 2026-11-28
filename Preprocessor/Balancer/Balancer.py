@@ -18,6 +18,15 @@ class Balancer:
         Returns:
             tuple: (data, labels, groups) balanced.
         """
+        selected = Balancer.balanced_indices(labels, groups)
+
+        return data[selected], labels[selected], groups[selected]
+
+    @staticmethod
+    def balanced_indices(labels, groups) -> np.ndarray:
+        """
+        Indices of the balanced selection (see balance).
+        """
         rng = np.random.default_rng(RANDOM_SEED)
 
         selected = []
@@ -25,9 +34,7 @@ class Balancer:
             group_indices = np.where(groups == group)[0]
             selected.append(Balancer._balanced_indices(labels[group_indices], group_indices, rng))
 
-        selected = np.concatenate(selected)
-
-        return data[selected], labels[selected], groups[selected]
+        return np.concatenate(selected)
 
     @staticmethod
     def _balanced_indices(labels, indices, rng):

@@ -5,8 +5,8 @@ from statistics import pstdev
 
 import Utils.Commons as cm
 
-# Test patients per window (chb16 has no segments with 10 s windows).
-EXPECTED_FOLDS = {1: 18, 2: 18, 5: 18, 10: 17}
+# Test patients per window: 22 subjects minus the 6 tuning patients (every subject has segments in every window).
+EXPECTED_FOLDS = {1: 16, 2: 16, 5: 16, 10: 16}
 METRICS = ["accuracy", "precision", "sensitivity", "specificity", "f1_score", "auc"]
 
 

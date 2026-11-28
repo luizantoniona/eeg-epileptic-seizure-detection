@@ -6,8 +6,8 @@ import threading
 import Utils.Commons as cm
 
 TRAINER_FILE = "Trainer/Trainer.py"
-TUNING_FOLDS = 4
-EXPECTED_FOLDS = {1: 18, 2: 18, 5: 18, 10: 17}
+TUNING_FOLDS = 6
+EXPECTED_FOLDS = {1: 16, 2: 16, 5: 16, 10: 16}
 TAIL_BYTES = 4 * 2**20  # logs grow to hundreds of MB (progress bars): key lines are read from the end only
 TRAINING_MARK = "##### TRAINING (LOPOCV) "
 ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*m")
