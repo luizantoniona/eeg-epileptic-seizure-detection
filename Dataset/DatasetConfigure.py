@@ -1,4 +1,5 @@
 import Dataset.CHBMIT.ConfigureCHBMIT as ConfigureCHBMIT
+import Dataset.CHBMIT.DatasetCHBMIT as DatasetCHBMIT
 from Database.DatabaseSummary import DatabaseSummary
 from Dataset.DatasetTypeEnum import DatasetTypeEnum
 
@@ -22,7 +23,8 @@ def is_configured(dataset_type: DatasetTypeEnum) -> bool:
     """
     match dataset_type:
         case DatasetTypeEnum.CHBMIT:
-            return len(DatabaseSummary().summaries_with_anomaly(dataset_name=dataset_type.name)) >= 112
+            seizure_files = DatabaseSummary().summaries_with_anomaly(dataset_name=dataset_type.name)
+            return len(seizure_files) >= DatasetCHBMIT.MIN_SEIZURE_FILES
 
         case _:
             print(f"DatasetConfigure [NOT_MAPPED]: {dataset_type.name}")
