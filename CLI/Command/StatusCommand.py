@@ -1,4 +1,5 @@
 import argparse
+
 from Queue.Process import Process
 from Queue.Progress import Progress
 from Queue.Queue import Queue
@@ -9,8 +10,6 @@ DONE_SHOWN = 10
 
 class StatusCommand:
     """
-    Class: StatusCommand
-
     Runner, training in progress, errors (only when there are any), pending and finished queue items.
     """
 
@@ -19,10 +18,16 @@ class StatusCommand:
 
     @staticmethod
     def add_arguments(parser: argparse.ArgumentParser):
+        """
+        --all shows every finished item.
+        """
         parser.add_argument("--all", action="store_true", help=f"show every finished item (default: last {DONE_SHOWN})")
 
     @staticmethod
     def execute(args: argparse.Namespace):
+        """
+        Print the runner, the item in progress (model, phase, epoch, log), errors, pending and finished items.
+        """
         QueueRunner.recover()
         items = Queue.load()
 
@@ -33,11 +38,14 @@ class StatusCommand:
         print("== Running")
         item = next((i for i in items if i.status == "running"), None)
         errors = []
+
         if item:
             elapsed = Process.elapsed_text(item.process_start) if Process.is_same(item.pid, item.process_start, item.host) else "?"
             print(f"Item:     {item.id} · {item.domain} · {item.window} s · models: {' '.join(item.models)} (pid {item.pid} on {item.host}, {elapsed})")
+
             progress = Progress.read(item.log, item.domain, item.window, item.models)
             errors = progress["errors"]
+
             if progress["model"]:
                 print(f"Model:    {progress['model']} ({progress['position']})")
             if progress["phase"] == "tuning":
@@ -47,12 +55,15 @@ class StatusCommand:
                 print(f"Phase:    folds - {progress['folds_done']}/{progress['folds_total']} done, current: {progress['current_fold']}")
             else:
                 print(f"Phase:    {progress['phase']}")
+
             if progress.get("epoch"):
                 loss = f"{progress['last_val_loss']:.4f}" if progress["last_val_loss"] is not None else "-"
                 print(f"Epoch:    {progress['epoch']} (last val_loss: {loss})")
+
             print(f"Log:      {item.log}")
         else:
             print("no queue item running")
+
         external = [pid for pid in Process.training_processes() if not (item and pid == item.pid)]
         for pid in external:
             print(f"Outside the queue: pid {pid} ({Process.cmdline(pid)})")
@@ -67,6 +78,7 @@ class StatusCommand:
         for i in pending:
             tag = "" if i.status == "pending" else f"  [{i.status}]"
             print(f"{i.id:>3}  {i.label()}{tag}")
+
         if not pending:
             print("none")
 
@@ -74,5 +86,6 @@ class StatusCommand:
         done = [i for i in items if i.status == "done"]
         for i in done if args.all else done[-DONE_SHOWN:]:
             print(f"{i.id:>3}  {i.label():<30}  {i.started} -> {i.finished}")
+
         if not done:
             print("none")

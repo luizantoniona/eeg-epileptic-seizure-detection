@@ -1,12 +1,11 @@
 import argparse
 import gc
+
 import Utils.Commons as cm
 
 
 class TrainCommand:
     """
-    Class: TrainCommand
-
     Leave-one-patient-out cross-validation for every architecture x representation x window (or the selected subset).
     Completed folds are skipped and a saved tuning is reused, so an interrupted run can be resumed.
 
@@ -22,6 +21,9 @@ class TrainCommand:
 
     @staticmethod
     def add_arguments(parser: argparse.ArgumentParser):
+        """
+        Subsets of representations, windows, models and test patients, and --tune-only.
+        """
         parser.add_argument("--domains", nargs="+", help="e.g. Time PSDWelch PSDMultitaper Spectrogram DWT (default: all)")
         parser.add_argument("--windows", nargs="+", type=int, help="e.g. 1 2 5 10 (default: all)")
         parser.add_argument("--models", nargs="+", help="e.g. RNN CNN CRNN (default: all)")
@@ -30,24 +32,32 @@ class TrainCommand:
 
     @staticmethod
     def execute(args: argparse.Namespace):
+        """
+        Resolve the selected configurations and train them.
+        """
         from IA.NeuralNetworkTypeEnum import neural_network_enum_by_name
         from Object.Signal.SignalTypeEnum import signal_enum_by_name
 
         domains = [signal_enum_by_name(name) for name in args.domains] if args.domains else cm.signals()
         windows = args.windows or cm.windows()
         models = [neural_network_enum_by_name(name) for name in args.models] if args.models else cm.models()
+
         TrainCommand.train(domains, windows, models, patients=args.patients, tune_only=args.tune_only)
 
     @staticmethod
     def train(domains: list, windows: list[int], models: list, patients: list[str] | None = None, tune_only: bool = False):
+        """
+        Train every (representation, window, model). Preprocessing does not depend on the architecture, so it is
+        computed once per (representation, window) and reused for every model.
+        """
         from Preprocessor.Preprocessor import Preprocessor
         from Preprocessor.Transposer.Transposer import Transposer
         from Trainer.Trainer import Trainer
 
         dataset = cm.datasets()
+
         for domain in domains:
             for window in windows:
-                # Preprocessing does not depend on the architecture: compute it once and reuse it for every model.
                 print(f"##### PREPROCESSING {domain.name} | {window}s #####")
                 data, labels, groups = Preprocessor.load(dataset_type=dataset, signal_type=domain, window_length=window)
 

@@ -1,11 +1,10 @@
 import argparse
+
 from Report.MetricsCollector import MetricsCollector
 
 
 class CollectCommand:
     """
-    Class: CollectCommand
-
     Rebuilds the per-patient metrics table (metrics_patient_info) from the saved predictions.
     Each fold already writes its row when it ends; collect is used to merge results produced on other machines:
     copy their data/Predictions/ and data/Hyperparameters/ here (without overwriting) and run it.
@@ -18,9 +17,15 @@ class CollectCommand:
 
     @staticmethod
     def add_arguments(parser: argparse.ArgumentParser):
+        """
+        No options.
+        """
         pass
 
     @staticmethod
     def execute(args: argparse.Namespace):
+        """
+        Rebuild the table and report the number of folds written.
+        """
         count = MetricsCollector.collect()
         print(f"{count} folds written to metrics_patient_info")

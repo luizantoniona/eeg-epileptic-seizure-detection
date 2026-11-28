@@ -3,8 +3,6 @@ import argparse
 
 class ConfigureCommand:
     """
-    Class: ConfigureCommand
-
     Downloads the dataset files with seizures and creates the database (summary_info). Steps already done are skipped.
     """
 
@@ -13,10 +11,16 @@ class ConfigureCommand:
 
     @staticmethod
     def add_arguments(parser: argparse.ArgumentParser):
+        """
+        No options.
+        """
         pass
 
     @staticmethod
     def execute(args: argparse.Namespace):
+        """
+        Create the database tables and download/register the dataset, when not done yet.
+        """
         import Database.DatabaseConfiguration as DBConfig
         import Dataset.DatasetConfigure as DTConfig
         from Dataset.DatasetTypeEnum import DatasetTypeEnum

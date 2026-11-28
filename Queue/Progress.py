@@ -2,6 +2,7 @@ import glob
 import os
 import re
 import threading
+
 import Utils.Commons as cm
 
 TRAINER_FILE = "Trainer/Trainer.py"
@@ -21,8 +22,6 @@ KEY_WORDS = ("#####", "=====", "Epoch ", "Trial", "TUNING", "FOLD", "BEST", "Bes
 
 class LogState:
     """
-    Class: LogState
-
     What the progress needs from the most recent run in a log, updated line by line as the log grows.
     """
 
@@ -33,11 +32,17 @@ class LogState:
         self.reset_run()
 
     def reset_run(self):
+        """
+        Forget the previous run (a new run starts at "##### PREPROCESSING").
+        """
         self.started = False
         self.errors: list[str] = []
         self.reset_model(None)
 
     def reset_model(self, model: str | None):
+        """
+        Start following a new model of the run.
+        """
         self.model = model
         self.trial = None
         self.inner_fold = 1
@@ -47,11 +52,16 @@ class LogState:
         self.val_loss = None
 
     def feed(self, line: str):
+        """
+        Update the state with one line of the log.
+        """
         if "##### PREPROCESSING" in line:
             self.reset_run()
             self.started = True
+
         if "Traceback" in line or "FAILED" in line:
             self.errors = (self.errors + [line])[-5:]
+
         if match := TRAINING.search(line):
             self.reset_model(match.group(1))
         elif match := TRIAL.search(line):
@@ -60,18 +70,19 @@ class LogState:
             self.inner_fold += 1
         elif match := FOLD.search(line):
             self.fold = match.group(1)
+
         if match := BEST.search(line):
             self.best = float(match.group(1))
+
         if match := EPOCH.search(line):
             self.epoch = match.group(1)
+
         if match := VAL_LOSS.search(line):
             self.val_loss = float(match.group(1))
 
 
 class Progress:
     """
-    Class: Progress
-
     Progress of a training run read from its log (the most recent run in the file): current model, tuning trial and
     inner fold, or folds done, last epoch and errors. Each log is read once and then only its new part, so following a
     log of hundreds of MB costs only what was written since the previous call.
@@ -88,12 +99,16 @@ class Progress:
         try:
             with open(TRAINER_FILE) as f:
                 match = re.search(r"^TUNER_MAX_TRIALS = (\d+)", f.read(), re.M)
+
             return int(match.group(1)) if match else None
         except OSError:
             return None
 
     @staticmethod
     def read_text(log_path: str, tail_bytes: int | None = None) -> str:
+        """
+        Text of the log (only its last tail_bytes when given), with carriage returns as line breaks.
+        """
         with open(log_path, "rb") as f:
             if tail_bytes is not None:
                 f.seek(max(0, os.path.getsize(log_path) - tail_bytes))
@@ -108,18 +123,23 @@ class Progress:
         with Progress.lock:
             stat = os.stat(log_path)
             state = Progress.states.get(log_path)
+
             if state is None or state.inode != stat.st_ino or stat.st_size < state.offset:
                 state = Progress.states[log_path] = LogState()
                 state.inode = stat.st_ino
+
             if stat.st_size > state.offset:
                 with open(log_path, "rb") as f:
                     f.seek(state.offset)
                     chunk = f.read(stat.st_size - state.offset)
+
                 state.offset += len(chunk)
                 lines = (state.partial + chunk.decode(errors="replace").replace("\r", "\n")).split("\n")
                 state.partial = lines.pop()
+
                 for line in lines:
                     state.feed(line)
+
             return state
 
     @staticmethod
@@ -129,28 +149,38 @@ class Progress:
         """
         if not os.path.exists(log_path):
             return []
+
         selected = []
         for line in Progress.read_text(log_path, TAIL_BYTES).split("\n"):
             line = ANSI_ESCAPE.sub("", line).strip()
             # progress-bar updates contain "step - " and no val_loss; the end-of-epoch line has val_loss
             if "val_loss:" in line or (any(word in line for word in KEY_WORDS) and "step - " not in line):
                 selected.append(line)
+
         return selected[-count:]
 
     @staticmethod
     def read(log_path: str, domain: str, window: int, models: list[str]) -> dict:
+        """
+        Phase (starting, preprocessing, tuning or folds), model, trial/fold position, last epoch and errors of the
+        most recent run in the log.
+        """
         progress = {"phase": "starting", "model": None, "position": None, "errors": []}
         if not os.path.exists(log_path):
             return progress
+
         state = Progress.state(log_path)
         progress["errors"] = list(state.errors)
+
         if state.started:
             progress["phase"] = "preprocessing"
+
         if state.model is None:
             return progress
 
         progress["model"] = state.model
         progress["position"] = f"{models.index(state.model) + 1}/{len(models)}" if state.model in models else None
+
         if state.fold is not None:
             directory = cm.output_dir("Predictions", cm.datasets().name, domain, state.model, window)
             progress["phase"] = "folds"
@@ -164,6 +194,8 @@ class Progress:
             progress["inner_fold"] = state.inner_fold
             progress["inner_folds_total"] = TUNING_FOLDS
             progress["best_val_loss"] = state.best
+
         progress["epoch"] = state.epoch
         progress["last_val_loss"] = state.val_loss
+
         return progress

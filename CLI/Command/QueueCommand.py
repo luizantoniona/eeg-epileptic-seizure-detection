@@ -1,4 +1,5 @@
 import argparse
+
 from Queue.Process import Process
 from Queue.Queue import Queue
 from Queue.QueueRunner import QueueRunner
@@ -20,8 +21,6 @@ stop and skip ask for confirmation (--yes to skip it)."""
 
 class QueueCommand:
     """
-    Class: QueueCommand
-
     Manage the experiment queue and its runner.
     """
 
@@ -30,6 +29,9 @@ class QueueCommand:
 
     @staticmethod
     def add_arguments(parser: argparse.ArgumentParser):
+        """
+        One subcommand per queue action.
+        """
         parser.formatter_class = argparse.RawDescriptionHelpFormatter
         parser.description = DESCRIPTION
         actions = parser.add_subparsers(dest="action", required=True, metavar="<action>")
@@ -55,15 +57,23 @@ class QueueCommand:
 
     @staticmethod
     def confirm(question: str, yes: bool) -> bool:
+        """
+        Ask for confirmation in the terminal (skipped with --yes).
+        """
         if yes:
             return True
+
         confirmed = input(f"{question} [y/N] ").strip().lower() in ("y", "yes")
         if not confirmed:
             print("cancelled")
+
         return confirmed
 
     @staticmethod
     def execute(args: argparse.Namespace):
+        """
+        Run the action, reporting invalid requests as errors.
+        """
         try:
             QueueCommand.dispatch(args)
         except ValueError as error:
@@ -71,6 +81,9 @@ class QueueCommand:
 
     @staticmethod
     def dispatch(args: argparse.Namespace):
+        """
+        Call the Queue / QueueRunner operation of the action.
+        """
         if args.action == "add":
             item = Queue.add(args.domain, args.window, args.models)
             print(f"added item {item.id}: {item.label()}")

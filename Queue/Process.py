@@ -9,14 +9,15 @@ TRAINING_MARKERS = ("utils_train.py", "cli.py train")
 
 class Process:
     """
-    Class: Process
-
     Linux process helpers based on /proc. A process is identified by (host, pid, start time): the start time
     protects against a pid reused by the system after the original process ended.
     """
 
     @staticmethod
     def host() -> str:
+        """
+        Name of this machine.
+        """
         return platform.node()
 
     @staticmethod
@@ -27,12 +28,16 @@ class Process:
         try:
             with open(f"/proc/{pid}/stat") as f:
                 fields = f.read().rsplit(")", 1)[1].split()
+
             return int(fields[19])
         except (OSError, IndexError, ValueError):
             return None
 
     @staticmethod
     def cmdline(pid: int) -> str:
+        """
+        Command line of the process ("" if it does not exist).
+        """
         try:
             with open(f"/proc/{pid}/cmdline", "rb") as f:
                 return f.read().replace(b"\0", b" ").decode(errors="replace").strip()
@@ -48,14 +53,22 @@ class Process:
 
     @staticmethod
     def elapsed_seconds(start_time: int) -> float:
+        """
+        Seconds since a process started (start time in clock ticks since boot).
+        """
         with open("/proc/uptime") as f:
             uptime = float(f.read().split()[0])
+
         return uptime - start_time / os.sysconf("SC_CLK_TCK")
 
     @staticmethod
     def elapsed_text(start_time: int | None) -> str:
+        """
+        Elapsed time as "XhYYm" ("?" when unknown).
+        """
         if start_time is None:
             return "?"
+
         seconds = int(Process.elapsed_seconds(start_time))
         return f"{seconds // 3600}h{seconds % 3600 // 60:02d}m"
 
@@ -70,6 +83,7 @@ class Process:
                 cmdline = Process.cmdline(int(name))
                 if "python" in cmdline and any(marker in cmdline for marker in TRAINING_MARKERS):
                     pids.append(int(name))
+
         return sorted(pids)
 
     @staticmethod
@@ -79,10 +93,12 @@ class Process:
         Returns "terminated" or "killed".
         """
         send = (lambda sig: os.killpg(pid, sig)) if group else (lambda sig: os.kill(pid, sig))
+
         try:
             send(signal.SIGTERM)
         except ProcessLookupError:
             return "terminated"
+
         deadline = time.time() + timeout
         while time.time() < deadline:
             try:
@@ -90,8 +106,10 @@ class Process:
             except ProcessLookupError:
                 return "terminated"
             time.sleep(1)
+
         try:
             send(signal.SIGKILL)
         except ProcessLookupError:
             return "terminated"
+
         return "killed"

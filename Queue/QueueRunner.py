@@ -5,6 +5,7 @@ import signal
 import subprocess
 import sys
 import time
+
 from Queue.Process import Process
 from Queue.Queue import QUEUE_DIR
 from Queue.Queue import Queue
@@ -22,8 +23,6 @@ REPOSITORY = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 class QueueRunner:
     """
-    Class: QueueRunner
-
     Runs the queue items in order, one training process at a time, detached from the terminal and the GUI.
 
     - One runner per machine: an exclusive lock (flock) on data/Queue/runner.lock, released by the system when the
@@ -36,6 +35,9 @@ class QueueRunner:
 
     @staticmethod
     def log(message: str):
+        """
+        Append a timestamped event to data/logs/queue.log.
+        """
         os.makedirs(LOG_DIR, exist_ok=True)
         with open(QUEUE_LOG, "a") as f:
             f.write(f"{now()} {message}\n")
@@ -47,18 +49,25 @@ class QueueRunner:
         """
         if not os.path.exists(RUNNER_FILE):
             return None
+
         with open(RUNNER_FILE) as f:
             runner = json.load(f)
+
         return runner if Process.is_same(runner["pid"], runner["process_start"], runner["host"]) else None
 
     @staticmethod
     def start_detached() -> str:
+        """
+        Start the runner in the background (its own session), unless one is already active.
+        """
         runner = QueueRunner.info()
         if runner:
             return f"runner already active (pid {runner['pid']}, since {runner['started']})"
+
         os.makedirs(LOG_DIR, exist_ok=True)
         with open(RUNNER_OUTPUT, "a") as output:
             process = subprocess.Popen([sys.executable, "-u", "cli.py", "queue", "run"], cwd=REPOSITORY, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
+
         return f"runner started (pid {process.pid})"
 
     @staticmethod
@@ -78,6 +87,7 @@ class QueueRunner:
         """
         os.makedirs(QUEUE_DIR, exist_ok=True)
         lock = open(RUNNER_LOCK, "w")
+
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
@@ -89,6 +99,7 @@ class QueueRunner:
             json.dump({"pid": os.getpid(), "host": Process.host(), "process_start": Process.start_time(os.getpid()), "started": now()}, f, indent=2)
         QueueRunner.log(f"runner started (pid {os.getpid()})")
         signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+
         try:
             QueueRunner.loop()
         except (KeyboardInterrupt, SystemExit):
@@ -99,7 +110,12 @@ class QueueRunner:
 
     @staticmethod
     def loop():
+        """
+        Run the items until the queue is empty, a stop is requested or an item fails; waits while a training process
+        started outside the runner is alive.
+        """
         waiting_logged = False
+
         while True:
             if os.path.exists(STOP_AFTER_CURRENT):
                 os.remove(STOP_AFTER_CURRENT)
@@ -114,6 +130,7 @@ class QueueRunner:
                     waiting_logged = True
                 time.sleep(WAIT_SECONDS)
                 continue
+
             waiting_logged = False
 
             item = Queue.next_runnable()
@@ -132,10 +149,12 @@ class QueueRunner:
         item = Queue.get(item_id)
         log = f"{LOG_DIR}/train_{item.domain}{item.window}.log"
         command = [sys.executable, "-u", "cli.py", "train", "--domains", item.domain, "--windows", str(item.window), "--models", *item.models]
+
         with open(log, "a") as output:
             output.write(f"\n##### QUEUE item {item.id} started {now()} #####\n")
             output.flush()
             process = subprocess.Popen(command, cwd=REPOSITORY, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
+
         Queue.update(item.id, f"started (pid {process.pid})", status="running", started=now(), finished=None, exit_code=None, host=Process.host(), pid=process.pid, process_start=Process.start_time(process.pid), log=log, stop_request=None)
         QueueRunner.log(f"start item {item.id} ({item.label()}) pid {process.pid}")
 
@@ -149,6 +168,7 @@ class QueueRunner:
             if request == "skip":
                 Queue.move_to_end(item.id)
                 return True
+
             QueueRunner.log("runner stopped by request")
             return False
 
@@ -169,15 +189,21 @@ class QueueRunner:
         item = Queue.running()
         if item is None:
             return "no queue item is running"
+
         elapsed = ""
         if Process.is_same(item.pid, item.process_start, item.host):
             elapsed = f", running for {Process.elapsed_text(item.process_start)}"
+
         return f"item {item.id} ({item.label()}) pid {item.pid} on {item.host}{elapsed}"
 
     @staticmethod
     def request_stop_after_current() -> str:
+        """
+        Ask the runner to stop when the current item ends.
+        """
         if not QueueRunner.info():
             return "no runner active"
+
         os.makedirs(QUEUE_DIR, exist_ok=True)
         open(STOP_AFTER_CURRENT, "w").close()
         QueueRunner.log("stop after the current item requested")
@@ -197,9 +223,12 @@ class QueueRunner:
                 outcome = Process.terminate(runner["pid"], group=False)
                 QueueRunner.log(f"idle runner pid {runner['pid']} {outcome} by request")
                 return f"no item running; runner {outcome}"
+
             return "no queue item is running"
+
         if item.host != Process.host():
             return f"item {item.id} is running on {item.host}: stop it there"
+
         if not Process.is_same(item.pid, item.process_start, item.host):
             QueueRunner.recover()
             return f"item {item.id}: its process no longer exists (marked as interrupted)"
@@ -216,6 +245,7 @@ class QueueRunner:
             Queue.update(item.id, f"{request}ped without runner", status="interrupted", finished=now(), pid=None, process_start=None, stop_request=None)
             if request == "skip":
                 Queue.move_to_end(item.id)
+
         return f"item {item.id} ({item.label()}) {outcome}"
 
     @staticmethod
@@ -225,10 +255,13 @@ class QueueRunner:
         """
         if pid not in Process.training_processes():
             return f"pid {pid} is not a training process on this machine"
+
         if any(item.pid == pid for item in Queue.load() if item.status == "running"):
             return f"pid {pid} belongs to a queue item: use stop or skip"
+
         cmdline = Process.cmdline(pid)
         group = os.getpgid(pid) == pid
         outcome = Process.terminate(pid, group=group)
         QueueRunner.log(f"external training process {pid} ({cmdline}) {outcome} by request")
+
         return f"pid {pid} {outcome}"
