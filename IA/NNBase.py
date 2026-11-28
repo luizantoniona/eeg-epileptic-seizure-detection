@@ -78,20 +78,22 @@ class NNBase:
             callbacks=self.callbacks,
         )
 
-    def add_callbacks(self, monitor="val_accuracy", patience=5, min_delta=0.2):
+    def add_callbacks(self, monitor="val_loss", mode="min", patience=5, min_delta=0.2):
         """
         Add callbacks for training.
-        - EarlyStopping: Stops training when the validation accuracy drops by more than `min_delta` (20% by default) after `patience` epochs.
+        - TrainingDropMonitor: keeps the weights of the epoch with the best `monitor` (lowest validation loss by
+          default) and stops training when it worsens by more than `min_delta` for `patience` epochs.
 
         Parameters:
-        - monitor: The metric to monitor, default is 'val_accuracy'.
-        - patience: The number of epochs to wait before stopping if no improvement, default is 1.
-        - min_delta: The minimum change to qualify as an improvement, here used to define the 20% drop.
+        - monitor: The metric to monitor, default is 'val_loss'.
+        - mode: 'min' when lower is better (loss), 'max' when higher is better (accuracy).
+        - patience: The number of sharp worsenings tolerated before stopping.
+        - min_delta: The worsening that counts as sharp.
         """
         if not hasattr(self, "callbacks") or self.callbacks is None:
             self.callbacks = []
 
-        drop_monitor = TrainingDropMonitor(monitor=monitor, min_delta=min_delta, patience=patience)
+        drop_monitor = TrainingDropMonitor(monitor=monitor, min_delta=min_delta, patience=patience, mode=mode)
 
         self.callbacks.extend([drop_monitor])
 
