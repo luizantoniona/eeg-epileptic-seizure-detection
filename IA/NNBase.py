@@ -38,19 +38,21 @@ class NNBase:
         """
         raise NotImplementedError()
 
-    def create_dense_layer(self, hyper_param: kt.HyperParameters, min_value: int, max_value: int, step_value: int, default_value: int):
+    def create_dense_layer(self, hyper_param: kt.HyperParameters, min_value: int, max_value: int, step_value: int, default_value: int, name: str = None):
         """
-        Dense layer (ReLU) whose number of units is a hyperparameter.
+        Dense layer (ReLU) whose number of units is a hyperparameter; `name` identifies it (default: dense_<count>).
         """
-        dense_layer = keras.layers.Dense(hyper_param.Int(name=f"dense_{self.dense_count}", min_value=min_value, max_value=max_value, step=step_value, default=default_value), activation="relu")
+        name = name or f"dense_{self.dense_count}"
+        dense_layer = keras.layers.Dense(hyper_param.Int(name=name, min_value=min_value, max_value=max_value, step=step_value, default=default_value), activation="relu")
         self.dense_count = self.dense_count + 1
         return dense_layer
 
-    def create_dropout_layer(self, hyper_param: kt.HyperParameters, min_value: float, max_value: float, step_value: float, default_value: float):
+    def create_dropout_layer(self, hyper_param: kt.HyperParameters, min_value: float, max_value: float, step_value: float, default_value: float, name: str = None):
         """
-        Dropout layer whose rate is a hyperparameter.
+        Dropout layer whose rate is a hyperparameter; `name` identifies it (default: dropout_<count>).
         """
-        dropout_layer = keras.layers.Dropout(hyper_param.Float(name=f"dropout_{self.dropout_count}", min_value=min_value, max_value=max_value, step=step_value, default=default_value))
+        name = name or f"dropout_{self.dropout_count}"
+        dropout_layer = keras.layers.Dropout(hyper_param.Float(name=name, min_value=min_value, max_value=max_value, step=step_value, default=default_value))
         self.dropout_count = self.dropout_count + 1
         return dropout_layer
 
