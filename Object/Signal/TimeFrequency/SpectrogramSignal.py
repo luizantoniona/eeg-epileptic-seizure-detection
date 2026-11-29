@@ -6,6 +6,9 @@ from mne.time_frequency import tfr_array_multitaper
 
 from Object.Signal.Signal import Signal
 
+# Windows per tfr_array_multitaper call (bounds the memory of long windows).
+CHUNK_WINDOWS = 64
+
 
 class SpectrogramSignal(Signal):
     """
@@ -27,30 +30,27 @@ class SpectrogramSignal(Signal):
 
     def generate_segmented_data(self, t_min, t_max):
         """
-        Generate segmented Spectrogram data for a specified time interval. n_jobs=1: files are already processed
-        in parallel by the Loader, so extra workers per window only add overhead.
+        Generate segmented Spectrogram data for a specified time interval.
         """
-        spectrogram = self.mne_data.compute_tfr(method="multitaper", freqs=self.frequencies(), tmin=t_min, tmax=t_max, n_jobs=1, n_cycles=(self.frequencies() / 2))
-
-        self.data_segmented.append(spectrogram.get_data())
-        del spectrogram
-        gc.collect()
+        self.generate_segmented_data_batch([t_min], t_max - t_min)
 
     def generate_segmented_data_batch(self, t_mins: list, window_length: int):
         """
-        Vectorized version of generate_segmented_data for many windows: same samples and the same
-        parameters as Raw.compute_tfr(method="multitaper") defaults, computed in a single call per
-        window length. Results are identical.
+        Spectrogram of each window [t_min, t_min + window_length], in order, with the parameters of
+        Raw.compute_tfr(method="multitaper") defaults. Every window has exactly window_length * sfreq samples (as in
+        TimeSignal), so all windows share the same time axis, including the last window of the file. Computed in
+        chunks of CHUNK_WINDOWS and stored as float32 (the precision of the cache).
         """
         sfreq = self.mne_data.info["sfreq"]
         freqs = self.frequencies()
-        results = []
+        n_samples = int(round(window_length * sfreq))
 
-        for n_samples, (positions, segments) in self.raw_segments_by_length(t_mins, window_length).items():
+        for chunk in range(0, len(t_mins), CHUNK_WINDOWS):
+            starts = [int(round(t_min * sfreq)) for t_min in t_mins[chunk : chunk + CHUNK_WINDOWS]]
+            segments = np.array([self.mne_data.get_data(start=start, stop=start + n_samples) for start in starts])
+
             power = tfr_array_multitaper(segments, sfreq, freqs, n_cycles=freqs / 2, output="power", n_jobs=1, verbose=False)
-            results.append((positions, power))
-
-        self.store_batch(len(t_mins), results)
+            self.data_segmented.extend(power.astype(np.float32))
 
     def frequencies(self):
         """
