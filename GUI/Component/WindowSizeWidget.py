@@ -1,10 +1,15 @@
-import Utils.Commons as cm
 from PyQt5.QtCore import pyqtSignal
 from PyQt5.QtWidgets import QComboBox
+
+import Utils.Commons as cm
 from GUI.Component.FieldWidget import FieldWidget
 
 
 class WindowSizeWidget(FieldWidget):
+    """
+    Choice of the window length.
+    """
+
     currentIndexChanged = pyqtSignal()
 
     def __init__(self):
@@ -18,9 +23,15 @@ class WindowSizeWidget(FieldWidget):
         self.custom_layout.addWidget(self.combo_box)
 
     def get_checked(self):
+        """
+        True when a window length is selected.
+        """
         return self.checked
 
     def on_selected(self):
+        """
+        Store the selected window length and notify the change.
+        """
         if self.combo_box.currentIndex() > 0:
             self.checked = True
             self.window_size = cm.windows()[self.combo_box.currentIndex() - 1]

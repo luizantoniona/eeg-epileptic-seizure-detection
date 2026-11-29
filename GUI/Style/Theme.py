@@ -1,5 +1,6 @@
 import os
 from string import Template
+
 from PyQt5.QtCore import QSettings
 from PyQt5.QtGui import QColor
 from PyQt5.QtGui import QFont
@@ -8,6 +9,7 @@ from PyQt5.QtWidgets import QApplication
 from PyQt5.QtWidgets import QWidget
 
 ICONS = os.path.dirname(os.path.abspath(__file__)).replace(os.sep, "/")
+
 # First installed family is used (Ubuntu Sans on Ubuntu/WSL, Segoe UI on Windows, ...).
 FONT_FAMILIES = ["Ubuntu Sans", "Inter", "Segoe UI", "Noto Sans", "DejaVu Sans"]
 MONO_FAMILIES = ["Ubuntu Sans Mono", "JetBrains Mono", "Cascadia Mono", "Noto Sans Mono", "DejaVu Sans Mono"]
@@ -147,8 +149,6 @@ QLabel[kind="muted"] { color: $muted; background: $muted_bg; }
 
 class Theme:
     """
-    Class: Theme
-
     Light and dark themes of the GUI: one palette per theme (colors by role), applied as a style sheet and as the Qt
     palette (Fusion style), so every widget follows it. Components choose colors by role (e.g. Theme.color("danger"))
     and style variants by property (e.g. variant="primary", kind="success"). The chosen theme is remembered.
@@ -158,18 +158,28 @@ class Theme:
 
     @staticmethod
     def settings() -> QSettings:
+        """
+        Persistent GUI settings (theme, metric colors).
+        """
         return QSettings("eeg-epileptic-seizure-detection", "gui")
 
     @staticmethod
     def load():
+        """
+        Apply the saved theme (light by default).
+        """
         name = Theme.settings().value("theme", "light")
         Theme.apply(name if name in PALETTES else "light")
 
     @staticmethod
     def apply(name: str):
+        """
+        Apply a theme to the whole application and save it.
+        """
         Theme.current = name
         Theme.settings().setValue("theme", name)
         colors = PALETTES[name]
+
         app = QApplication.instance()
         app.setStyle("Fusion")
         app.setFont(Theme.font())
@@ -178,30 +188,48 @@ class Theme:
 
     @staticmethod
     def font(size: int = FONT_SIZE) -> QFont:
+        """
+        Interface font.
+        """
         font = QFont()
         font.setFamilies(FONT_FAMILIES)
         font.setPointSize(size)
+
         return font
 
     @staticmethod
     def mono_font(size: int = 9) -> QFont:
+        """
+        Monospaced font (logs).
+        """
         font = QFont()
         font.setFamilies(MONO_FAMILIES)
         font.setStyleHint(QFont.Monospace)
         font.setPointSize(size)
+
         return font
 
     @staticmethod
     def toggle() -> str:
+        """
+        Switch between light and dark; returns the new theme.
+        """
         Theme.apply("dark" if Theme.current == "light" else "light")
+
         return Theme.current
 
     @staticmethod
     def color(role: str) -> QColor:
+        """
+        Color of a role in the current theme.
+        """
         return QColor(PALETTES[Theme.current][role])
 
     @staticmethod
     def palette(colors: dict) -> QPalette:
+        """
+        Qt palette of a theme (disabled text in the muted color).
+        """
         palette = QPalette()
         roles = {
             QPalette.Window: "window",
@@ -220,10 +248,13 @@ class Theme:
             QPalette.Mid: "border",
             QPalette.Dark: "border",
         }
+
         for role, name in roles.items():
             palette.setColor(role, QColor(colors[name]))
+
         for role in (QPalette.Text, QPalette.WindowText, QPalette.ButtonText):
             palette.setColor(QPalette.Disabled, role, QColor(colors["muted"]))
+
         return palette
 
     @staticmethod

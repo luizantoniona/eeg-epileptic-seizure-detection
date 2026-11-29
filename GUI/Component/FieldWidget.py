@@ -1,13 +1,12 @@
 from PyQt5.QtWidgets import QLabel
 from PyQt5.QtWidgets import QVBoxLayout
 from PyQt5.QtWidgets import QWidget
+
 from GUI.Style.Theme import Theme
 
 
 class FieldWidget(QWidget):
     """
-    Class: FieldWidget
-
     Base of the input fields: a caption above the field's widgets (added to custom_layout by the subclass).
     """
 

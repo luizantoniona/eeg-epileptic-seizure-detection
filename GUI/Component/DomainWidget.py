@@ -1,10 +1,15 @@
-import Utils.Commons as cm
 from PyQt5.QtCore import pyqtSignal
 from PyQt5.QtWidgets import QComboBox
+
+import Utils.Commons as cm
 from GUI.Component.FieldWidget import FieldWidget
 
 
 class DomainWidget(FieldWidget):
+    """
+    Choice of the representation (signal type).
+    """
+
     currentIndexChanged = pyqtSignal()
 
     def __init__(self):
@@ -18,9 +23,15 @@ class DomainWidget(FieldWidget):
         self.custom_layout.addWidget(self.combo_box)
 
     def get_checked(self):
+        """
+        True when a representation is selected.
+        """
         return self.checked
 
     def on_selected(self):
+        """
+        Store the selected representation and notify the change.
+        """
         if self.combo_box.currentIndex() > 0:
             self.checked = True
             self.domain = self.combo_box.currentText()

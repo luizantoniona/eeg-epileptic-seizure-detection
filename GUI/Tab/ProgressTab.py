@@ -7,6 +7,7 @@ from PyQt5.QtWidgets import QPlainTextEdit
 from PyQt5.QtWidgets import QProgressBar
 from PyQt5.QtWidgets import QVBoxLayout
 from PyQt5.QtWidgets import QWidget
+
 from GUI.Component.ActionButton import ActionButton
 from GUI.Component.ConfirmDialog import ConfirmDialog
 from GUI.Component.Section import Section
@@ -23,10 +24,9 @@ LOG_LINES = 100
 
 class ProgressTab(QWidget):
     """
-    Class: ProgressTab
-
     Training in progress (same as `cli.py status`): item, model, tuning trial / test fold, epoch, errors and the
     last lines of the log, plus training processes started outside the queue (which can be stopped from here).
+    The progress bars count completed trials / folds / epochs; their text shows the one in progress.
     """
 
     def __init__(self):
@@ -98,45 +98,70 @@ class ProgressTab(QWidget):
         layout.addWidget(log_box, 1)
         layout.addWidget(self.message_label)
         self.setLayout(layout)
-        self.show_snapshot({"runner": None, "item": None, "external": []})  # filled by the first refresh
+
+        self.show_snapshot({"runner": None, "item": None, "external": []})
 
     @staticmethod
     def caption(text: str) -> QLabel:
+        """
+        Caption label of the form.
+        """
         label = QLabel(text)
         Theme.set_property(label, "role", "caption")
+
         return label
 
     @staticmethod
     def set_bar(bar: QProgressBar, value, total, text: str):
+        """
+        Show a progress bar with value out of total and a text.
+        """
         bar.setVisible(True)
         bar.setMaximum(total or 1)
         bar.setValue(min(value or 0, total or 1))
         bar.setFormat(text)
 
     def clear_running(self):
+        """
+        Empty the fields of the running item.
+        """
         for label in (self.process_label, self.model_label, self.phase_label, self.epoch_label, self.log_label):
             label.setText("-")
+
         for bar in (self.main_bar, self.inner_bar, self.epoch_bar):
             bar.setVisible(False)
+
         self.errors_label.setVisible(False)
 
     @staticmethod
     def snapshot() -> dict:
+        """
+        Runner, running item (with its progress and log lines) and training processes outside the queue.
+        """
         QueueRunner.recover()
         item = Queue.running()
         snapshot = {"runner": QueueRunner.info(), "item": item}
+
         if item is not None:
             alive = Process.is_same(item.pid, item.process_start, item.host)
             snapshot["elapsed"] = Process.elapsed_text(item.process_start) if alive else "?"
             snapshot["progress"] = Progress.read(item.log, item.domain, item.window, item.models) if item.log else {"phase": "starting", "model": None, "errors": []}
             snapshot["log_lines"] = Progress.key_lines(item.log, LOG_LINES) if item.log else []
+
         snapshot["external"] = [(pid, Process.cmdline(pid)) for pid in Process.training_processes() if item is None or pid != item.pid]
+
         return snapshot
 
     def refresh(self):
+        """
+        Read and show the state now (in the GUI thread).
+        """
         self.show_snapshot(ProgressTab.snapshot())
 
     def show_snapshot(self, snapshot: dict):
+        """
+        Show a snapshot read by snapshot().
+        """
         runner = snapshot["runner"]
         self.runner_badge.set_status("active" if runner else "stopped", "success" if runner else "muted")
         self.runner_label.setText(f"pid {runner['pid']}, since {runner['started']}" if runner else "")
@@ -148,28 +173,34 @@ class ProgressTab(QWidget):
             self.log_view.setPlainText("")
         else:
             self.show_item(snapshot)
+
         self.show_external(snapshot["external"])
         self.update_buttons()
 
     def show_item(self, snapshot: dict):
+        """
+        Progress of the running item: phase, trial or fold, epoch, errors and log. The log keeps following its end
+        unless the user scrolled up.
+        """
         item, progress = snapshot["item"], snapshot["progress"]
         self.item_label.setText(f"#{item.id}  {item.domain} · {item.window} s · {' '.join(item.models)}")
         self.process_label.setText(f"pid {item.pid} on {item.host}, running for {snapshot['elapsed']}")
         self.log_label.setText(item.log or "-")
-
         self.model_label.setText(f"{progress['model']} ({progress['position']})" if progress["model"] else "-")
+
         if progress["phase"] == "tuning":
             self.phase_badge.set_status("tuning", "info")
             best = f"{progress['best_val_loss']:.4f}" if progress["best_val_loss"] is not None else "-"
             self.phase_label.setText(f"tuning — best val_loss so far: {best}")
-            # bars count completed trials / inner folds; the text shows the one in progress
             self.set_bar(self.main_bar, (progress["trial"] or 1) - 1, progress["trials_total"], f"trial {progress['trial'] or '?'}/{progress['trials_total'] or '?'}")
             self.set_bar(self.inner_bar, progress["inner_fold"] - 1, progress["inner_folds_total"], f"inner fold {progress['inner_fold']}/{progress['inner_folds_total']}")
+
         elif progress["phase"] == "folds":
             self.phase_badge.set_status("folds", "info")
             self.phase_label.setText(f"folds — current test patient: {progress['current_fold']}")
             self.set_bar(self.main_bar, progress["folds_done"], progress["folds_total"], f"{progress['folds_done']}/{progress['folds_total']} folds done")
             self.inner_bar.setVisible(False)
+
         else:
             self.phase_badge.set_status(progress["phase"], "muted")
             self.phase_label.setText(progress["phase"])
@@ -180,7 +211,6 @@ class ProgressTab(QWidget):
             loss = f"{progress['last_val_loss']:.4f}" if progress["last_val_loss"] is not None else "-"
             self.epoch_label.setText(f"last val_loss: {loss}")
             epoch, epochs = (int(value) for value in progress["epoch"].split("/"))
-            # the bar counts completed epochs; the text shows the one in progress
             self.set_bar(self.epoch_bar, epoch - 1, epochs, f"epoch {epoch}/{epochs}")
         else:
             self.epoch_label.setText("-")
@@ -191,41 +221,60 @@ class ProgressTab(QWidget):
         if progress["errors"]:
             self.phase_badge.set_status("errors in the log", "danger")
 
-        # keep following the end of the log unless the user scrolled up
         scrollbar = self.log_view.verticalScrollBar()
         follow = self.log_view.toPlainText() == "" or scrollbar.value() >= scrollbar.maximum() - 2
         text = "\n".join(snapshot["log_lines"])
+
         if text != self.log_view.toPlainText():
             self.log_view.setPlainText(text)
+
             if follow:
                 self.log_view.moveCursor(QTextCursor.End)
                 scrollbar.setValue(scrollbar.maximum())
 
     def show_external(self, external: list[tuple[int, str]]):
+        """
+        List the training processes outside the queue, keeping the selection.
+        """
         selected = self.selected_external()
         self.external_box.setVisible(bool(external))
+
         self.external_list.blockSignals(True)
         self.external_list.clear()
+
         for pid, cmdline in external:
             self.external_list.addItem(f"{pid}  {cmdline}")
             if pid == selected:
                 self.external_list.setCurrentRow(self.external_list.count() - 1)
+
         self.external_list.blockSignals(False)
 
     def selected_external(self) -> int | None:
+        """
+        pid of the selected external process, or None.
+        """
         item = self.external_list.currentItem()
+
         return int(item.text().split()[0]) if item else None
 
     def update_buttons(self):
+        """
+        Enable the stop button only with a selection and no action running.
+        """
         busy = self.task is not None and self.task.isRunning()
         self.stop_external_button.setEnabled(not busy and self.selected_external() is not None)
 
     def on_stop_external(self):
+        """
+        Stop the selected external process (after confirmation) in a background thread.
+        """
         pid = self.selected_external()
         if pid is None:
             return
+
         if not ConfirmDialog.ask(self, "Stop process", f"Stop training process {pid}?\n\n{Process.cmdline(pid)}"):
             return
+
         self.task = TaskThread(lambda: QueueRunner.stop_external(pid))
         self.task.done.connect(self.on_task_done)
         self.message_label.setText(f"stopping {pid} (up to 30 s)...")
@@ -233,5 +282,8 @@ class ProgressTab(QWidget):
         self.update_buttons()
 
     def on_task_done(self, message: str):
+        """
+        Show the result of the stop and refresh.
+        """
         self.message_label.setText(message)
         self.refresh()

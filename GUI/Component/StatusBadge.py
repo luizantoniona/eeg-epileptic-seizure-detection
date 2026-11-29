@@ -1,5 +1,6 @@
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QLabel
+
 from GUI.Style.Theme import Theme
 
 # Queue item status -> badge kind (also used for the table cells).
@@ -14,8 +15,6 @@ STATUS_KINDS = {
 
 class StatusBadge(QLabel):
     """
-    Class: StatusBadge
-
     Small colored label for a state: kind "success", "warning", "danger", "info" or "muted".
     """
 
@@ -25,10 +24,17 @@ class StatusBadge(QLabel):
         self.set_status(text, kind)
 
     def set_status(self, text: str, kind: str):
+        """
+        Change the text and the kind (the style is re-applied only when the kind changes).
+        """
         self.setText(text)
+
         if self.property("kind") != kind:
             Theme.set_property(self, "kind", kind)
 
     @staticmethod
     def kind_of(status: str) -> str:
+        """
+        Badge kind of a queue item status.
+        """
         return STATUS_KINDS.get(status, "muted")

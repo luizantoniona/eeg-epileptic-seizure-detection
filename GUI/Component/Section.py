@@ -7,8 +7,6 @@ from PyQt5.QtWidgets import QWidget
 
 class Section(QGroupBox):
     """
-    Class: Section
-
     Titled panel (card) that holds a group of widgets, vertically by default.
     """
 
@@ -19,12 +17,20 @@ class Section(QGroupBox):
         self.setLayout(self.content)
 
     def add(self, item: QWidget | QLayout, stretch: int = 0) -> "Section":
+        """
+        Add a widget or a layout; returns the section, so calls can be chained.
+        """
         if isinstance(item, QLayout):
             self.content.addLayout(item, stretch)
         else:
             self.content.addWidget(item, stretch)
+
         return self
 
     def add_stretch(self) -> "Section":
+        """
+        Add a stretch; returns the section, so calls can be chained.
+        """
         self.content.addStretch()
+
         return self

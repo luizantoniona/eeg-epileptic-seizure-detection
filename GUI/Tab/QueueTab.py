@@ -4,6 +4,7 @@ from PyQt5.QtWidgets import QLabel
 from PyQt5.QtWidgets import QPlainTextEdit
 from PyQt5.QtWidgets import QVBoxLayout
 from PyQt5.QtWidgets import QWidget
+
 from GUI.Component.ActionButton import ActionButton
 from GUI.Component.ConfirmDialog import ConfirmDialog
 from GUI.Component.DataTable import DataTable
@@ -23,10 +24,9 @@ STATUS_COLUMN = 4
 
 class QueueTab(QWidget):
     """
-    Class: QueueTab
-
     Experiment queue (same as `cli.py queue`): add a configuration, remove items, start the runner, stop or skip the
     current item (with confirmation). The training runs in the runner's background process, never in the GUI.
+    Items are split in two tables, to run (running first, then in queue order) and done, with one selection across both.
     """
 
     def __init__(self):
@@ -35,13 +35,13 @@ class QueueTab(QWidget):
         self.items: list = []
         self.runner: dict | None = None
 
-        # Add
         self.domain_widget = DomainWidget()
         self.window_widget = WindowSizeWidget()
         self.models_widget = ModelsWidget()
         self.start_after_add = QCheckBox("Start the runner after adding")
         self.start_after_add.setChecked(True)
         self.add_button = ActionButton("Add to queue", "primary", on_click=self.on_add)
+
         for widget in (self.domain_widget, self.window_widget, self.models_widget):
             widget.currentIndexChanged.connect(self.update_buttons)
 
@@ -51,7 +51,6 @@ class QueueTab(QWidget):
         add_box.add_stretch()
         add_box.setFixedWidth(280)
 
-        # Runner
         self.runner_badge = StatusBadge()
         self.runner_label = QLabel()
         Theme.set_property(self.runner_label, "role", "muted")
@@ -66,7 +65,6 @@ class QueueTab(QWidget):
         for button in (self.start_button, self.stop_after_button, self.stop_button, self.skip_button):
             runner_box.add(button)
 
-        # Items: to run (running first, then in queue order) and done; one selection across both tables
         self.table = DataTable(COLUMNS, left_columns=(1, 3))
         self.done_table = DataTable(COLUMNS, left_columns=(1, 3))
         for table, other in ((self.table, self.done_table), (self.done_table, self.table)):
@@ -83,6 +81,7 @@ class QueueTab(QWidget):
         Theme.set_property(self.count_label, "role", "muted")
         items_header.addWidget(self.count_label, 1)
         items_header.addWidget(self.remove_button)
+
         items_box = Section("Queue").add(items_header).add(self.table, 1)
         done_box = Section("Done").add(self.done_table, 1)
         history_box = Section("History of the selected item").add(self.history)
@@ -101,38 +100,60 @@ class QueueTab(QWidget):
         layout.addWidget(add_box)
         layout.addLayout(queue_layout, 1)
         self.setLayout(layout)
+
         self.refresh()
 
-    # ----- state -----
-
     def selected_id(self) -> int | None:
+        """
+        Id of the item selected in either table, or None.
+        """
         key = self.table.selected_key()
+
         return key if key is not None else self.done_table.selected_key()
 
     def on_table_selection(self, table: DataTable, other: DataTable):
+        """
+        A selection in one table clears the other.
+        """
         if table.selected_key() is not None:
             other.blockSignals(True)
             other.clearSelection()
             other.blockSignals(False)
+
         self.on_selection()
 
     def selected_item(self):
+        """
+        Selected queue item, or None.
+        """
         item_id = self.selected_id()
+
         return next((item for item in self.items if item.id == item_id), None)
 
     @staticmethod
     def snapshot() -> dict:
+        """
+        Queue items and runner state.
+        """
         QueueRunner.recover()
+
         return {"items": Queue.load(), "runner": QueueRunner.info()}
 
     def refresh(self):
+        """
+        Read and show the state now (in the GUI thread).
+        """
         self.show_snapshot(QueueTab.snapshot())
 
     def show_snapshot(self, snapshot: dict):
+        """
+        Fill both tables, the counts and the runner state.
+        """
         self.items, self.runner = snapshot["items"], snapshot["runner"]
 
         to_run = sorted((item for item in self.items if item.status != "done"), key=lambda item: item.status != "running")
         done = sorted((item for item in self.items if item.status == "done"), key=lambda item: item.finished or "", reverse=True)
+
         for table, items in ((self.table, to_run), (self.done_table, done)):
             rows = [[item.id, item.domain, f"{item.window} s", " ".join(item.models), item.status, item.added, item.started or "", item.finished or ""] for item in items]
             colors = [{STATUS_COLUMN: StatusBadge.kind_of(item.status)} for item in items]
@@ -144,9 +165,13 @@ class QueueTab(QWidget):
         runner = self.runner
         self.runner_badge.set_status("active" if runner else "stopped", "success" if runner else "muted")
         self.runner_label.setText(f"pid {runner['pid']}, since {runner['started']}" if runner else "start it to run the pending items")
+
         self.on_selection()
 
     def update_buttons(self):
+        """
+        Enable each action according to the runner, the running item, the selection and the add form.
+        """
         busy = self.task is not None and self.task.isRunning()
         runner = self.runner is not None
         running = any(item.status == "running" for item in self.items)
@@ -160,35 +185,51 @@ class QueueTab(QWidget):
         self.remove_button.setEnabled(not busy and selected is not None and selected.status != "running")
 
     def on_selection(self):
+        """
+        Show the history of the selected item.
+        """
         item = self.selected_item()
         self.history.setPlainText("\n".join(item.history + ([f"log: {item.log}"] if item.log else [])) if item else "")
         self.update_buttons()
 
     def show_message(self, message: str):
+        """
+        Show the result of an action and refresh.
+        """
         self.message_label.setText(message)
         self.refresh()
 
     def repaint_theme(self):
+        """
+        Fill the tables again with the colors of the new theme.
+        """
         self.table.repaint_theme()
         self.done_table.repaint_theme()
 
-    # ----- actions -----
-
     def on_add(self):
+        """
+        Add the chosen configuration (and start the runner, if checked).
+        """
         try:
             item = Queue.add(self.domain_widget.domain, self.window_widget.window_size, self.models_widget.selected())
         except ValueError as error:
             ConfirmDialog.warn(self, "Queue", str(error))
             return
+
         message = f"added item {item.id}: {item.label()}"
         if self.start_after_add.isChecked():
             message += f"; {QueueRunner.start_detached()}"
+
         self.show_message(message)
 
     def on_remove(self):
+        """
+        Remove the selected item (after confirmation).
+        """
         item_id = self.selected_id()
         if item_id is None:
             return
+
         try:
             item = Queue.get(item_id)
             if ConfirmDialog.ask(self, "Remove item", f"Remove item {item.id} ({item.label()}, {item.status}) from the queue?"):
@@ -198,15 +239,25 @@ class QueueTab(QWidget):
             ConfirmDialog.warn(self, "Queue", str(error))
 
     def on_start(self):
+        """
+        Start the runner in the background.
+        """
         self.show_message(QueueRunner.start_detached())
 
     def on_stop_after_current(self):
+        """
+        Ask the runner to stop after the current item.
+        """
         self.show_message(QueueRunner.request_stop_after_current())
 
     def on_stop(self, request: str):
+        """
+        Stop or skip the current item (after confirmation) in a background thread.
+        """
         what = "Stop it and the runner?" if request == "stop" else "Interrupt it and move it to the end of the queue?"
         if not ConfirmDialog.ask(self, request.capitalize(), f"{QueueRunner.describe_running()}\n\n{what}"):
             return
+
         self.task = TaskThread(lambda: QueueRunner.stop_current(request))
         self.task.done.connect(self.show_message)
         self.message_label.setText(f"{request}: waiting for the training process to end (up to 30 s)...")
