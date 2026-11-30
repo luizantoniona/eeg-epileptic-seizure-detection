@@ -73,7 +73,7 @@ The following Python libraries were used in this project (see `requirements.txt`
 - `MNE` – For EEG signal processing (PSD and spectrogram).
 - `PyWavelets` – For the discrete wavelet transform.
 - `scikit-learn` – For patient-wise data splitting, normalization and AUC.
-- `SciPy`, `scikit-posthocs`, `statsmodels`, `pandas` – For statistical tests.
+- `SciPy`, `scikit-posthocs`, `statsmodels`, `pandas` – For statistical tests (`SciPy` also resamples the Siena recordings).
 - `matplotlib` – For plots.
 - `PyQt` – Used to develop the front-end interface for the application.
 - `sqlite3` – Used to store info on database.
@@ -86,7 +86,7 @@ All tasks run through a single entry point, `python3 cli.py <command>` (`python3
 
 | Command | Description |
 |---|---|
-| `configure` | Downloads the CHB-MIT files with seizures and creates the database. |
+| `configure` | Downloads the CHB-MIT files with seizures and creates the database (`--dataset Siena` for the Siena Scalp EEG Database). |
 | `train` | Trains and evaluates every architecture × representation × window, or a subset (down to a single fold). Completed folds are skipped, so an interrupted run can be resumed. |
 | `queue` | Experiment queue: configurations run one at a time in a background process (`add`, `list`, `remove`, `start`, `stop`, `skip`). |
 | `status` | Queue runner, training in progress (model, tuning trial or test fold, epoch), errors, pending and finished items. |
@@ -208,6 +208,7 @@ The preprocessing (window selection, representations, normalization, patient-wis
 Each dataset has its own page, with the description of the dataset, the records used and the results (mean ± standard deviation across test patients for every architecture × representation × window):
 
 - [CHB-MIT Scalp EEG Database](Docs/Datasets/CHBMIT.md)
+- [Siena Scalp EEG Database](Docs/Datasets/Siena.md): exploratory test of the models trained on CHB-MIT on recordings from another center (no training or tuning on Siena).
 
 ## License
 
