@@ -88,7 +88,7 @@ All tasks run through a single entry point, `python3 cli.py <command>` (`python3
 |---|---|
 | `configure` | Downloads the CHB-MIT files with seizures and creates the database (`--dataset Siena` for the Siena Scalp EEG Database). |
 | `train` | Trains and evaluates every architecture × representation × window, or a subset (down to a single fold). Completed folds are skipped, so an interrupted run can be resumed. |
-| `queue` | Experiment queue: configurations run one at a time in a background process (`add`, `list`, `remove`, `start`, `stop`, `skip`). |
+| `queue` | Experiment queue: configurations run one at a time in a background process (`add`, `list`, `remove`, `up`, `down`, `start`, `stop`, `skip`). |
 | `status` | Queue runner, training in progress (model, tuning trial or test fold, epoch), errors, pending and finished items. |
 | `collect` | Rebuilds the per-patient metrics table from the saved predictions, merging results produced on different machines. |
 
@@ -158,7 +158,7 @@ To merge the Colab results with those of another machine, download `Predictions`
 The graphical application is developed using `PyQt` (Linux or WSL) and works on the same queue as the command-line interface:
 
 - **Dataset:** database and dataset status, and their configuration (download).
-- **Queue:** adds configurations (representation, window and architectures), removes items, starts the runner, and stops or skips the current item after a confirmation.
+- **Queue:** adds configurations (representation, window and architectures), moves items up or down, removes items, starts the runner, and stops or skips the current item after a confirmation.
 - **Progress:** training in progress (tuning trial or test fold, epoch, errors and the last lines of the log) and training processes started outside the queue.
 - **Results:** overview cards, one row per configuration (mean ± standard deviation across test patients, folds done, tuning and training times), and the metrics of each test patient and the tuning (patients, search, selected hyperparameters) of the selected configuration. Metrics can be colored by value. *Collect* rebuilds the metrics table from the saved predictions (same as `cli.py collect`).
 

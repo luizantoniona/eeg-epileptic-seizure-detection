@@ -97,6 +97,30 @@ class Queue:
         return item
 
     @staticmethod
+    def move(item_id: int, offset: int) -> QueueItem:
+        """
+        Move an item that is waiting to run up (offset -1) or down (offset 1) among the items waiting to run
+        (running and done items keep their places).
+        """
+        with Queue.edit() as items:
+            item = Queue.find(items, item_id)
+            if item.status not in RUNNABLE:
+                raise ValueError(f"item {item_id} is {item.status}: only items waiting to run can be moved")
+
+            waiting = [i for i in items if i.status in RUNNABLE]
+            position = waiting.index(item) + offset
+            if not 0 <= position < len(waiting):
+                raise ValueError(f"item {item_id} is already the {'first' if offset < 0 else 'last'} item waiting to run")
+
+            neighbor = waiting[position]
+            a, b = items.index(item), items.index(neighbor)
+            items[a], items[b] = neighbor, item
+
+        Queue.log_event(f"moved item {item.id} ({item.label()}) {'up' if offset < 0 else 'down'}")
+
+        return item
+
+    @staticmethod
     def log_event(message: str):
         """
         Record a queue event in data/logs/queue.log (QueueRunner imports Queue, so it is imported here).

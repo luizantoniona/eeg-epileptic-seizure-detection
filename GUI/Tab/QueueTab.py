@@ -16,6 +16,7 @@ from GUI.Component.WindowSizeWidget import WindowSizeWidget
 from GUI.Style.Theme import Theme
 from GUI.Thread.TaskThread import TaskThread
 from Queue.Queue import Queue
+from Queue.QueueItem import RUNNABLE
 from Queue.QueueRunner import QueueRunner
 
 COLUMNS = ["ID", "Representation", "Window", "Models", "Status", "Added", "Started", "Finished"]
@@ -24,7 +25,7 @@ STATUS_COLUMN = 4
 
 class QueueTab(QWidget):
     """
-    Experiment queue (same as `cli.py queue`): add a configuration, remove items, start the runner, stop or skip the
+    Experiment queue (same as `cli.py queue`): add a configuration, move or remove items, start the runner, stop or skip the
     current item (with confirmation). The training runs in the runner's background process, never in the GUI.
     Items are split in two tables, to run (running first, then in queue order) and done, with one selection across both.
     """
@@ -58,6 +59,8 @@ class QueueTab(QWidget):
         self.stop_after_button = ActionButton("Stop after current", tooltip="Finish the current item and do not take the next one", on_click=self.on_stop_after_current)
         self.stop_button = ActionButton("Stop", "danger", tooltip="Stop the current item and the runner (the item resumes later)", on_click=lambda: self.on_stop("stop"))
         self.skip_button = ActionButton("Skip", "danger", tooltip="Interrupt the current item and move it to the end of the queue", on_click=lambda: self.on_stop("skip"))
+        self.up_button = ActionButton("Move up", tooltip="Move the selected item one place up in the queue", on_click=lambda: self.on_move(-1))
+        self.down_button = ActionButton("Move down", tooltip="Move the selected item one place down in the queue", on_click=lambda: self.on_move(1))
         self.remove_button = ActionButton("Remove selected", "danger", on_click=self.on_remove)
 
         runner_box = Section("Runner", horizontal=True)
@@ -80,7 +83,8 @@ class QueueTab(QWidget):
         self.count_label = QLabel()
         Theme.set_property(self.count_label, "role", "muted")
         items_header.addWidget(self.count_label, 1)
-        items_header.addWidget(self.remove_button)
+        for button in (self.up_button, self.down_button, self.remove_button):
+            items_header.addWidget(button)
 
         items_box = Section("Queue").add(items_header).add(self.table, 1)
         done_box = Section("Done").add(self.done_table, 1)
@@ -184,6 +188,11 @@ class QueueTab(QWidget):
         self.skip_button.setEnabled(not busy and running)
         self.remove_button.setEnabled(not busy and selected is not None and selected.status != "running")
 
+        waiting = [item.id for item in self.items if item.status in RUNNABLE]
+        position = waiting.index(selected.id) if selected is not None and selected.id in waiting else None
+        self.up_button.setEnabled(not busy and position is not None and position > 0)
+        self.down_button.setEnabled(not busy and position is not None and position < len(waiting) - 1)
+
     def on_selection(self):
         """
         Show the history of the selected item.
@@ -235,6 +244,20 @@ class QueueTab(QWidget):
             if ConfirmDialog.ask(self, "Remove item", f"Remove item {item.id} ({item.label()}, {item.status}) from the queue?"):
                 Queue.remove(item_id)
                 self.show_message(f"removed item {item_id}")
+        except ValueError as error:
+            ConfirmDialog.warn(self, "Queue", str(error))
+
+    def on_move(self, offset: int):
+        """
+        Move the selected item one place up (offset -1) or down (offset 1); the selection follows it.
+        """
+        item_id = self.selected_id()
+        if item_id is None:
+            return
+
+        try:
+            item = Queue.move(item_id, offset)
+            self.show_message(f"moved item {item.id} ({item.label()}) {'up' if offset < 0 else 'down'}")
         except ValueError as error:
             ConfirmDialog.warn(self, "Queue", str(error))
 

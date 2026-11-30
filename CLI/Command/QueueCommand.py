@@ -9,7 +9,8 @@ DESCRIPTION = """Experiment queue (data/Queue/queue.json): items run in order, o
   add <repr> <window> [--models ...]   add an item (default models: CNN RNN CRNN) and start the runner
   list                                 list the items
   remove <id>                          remove an item that is not running
-  start                                start the runner in the background (e.g. after turning the machine on)
+  up <id> / down <id>                  move an item waiting to run one place up / down
+  start                               start the runner in the background (e.g. after turning the machine on)
   run                                  run the runner in the foreground
   stop [--after-current | --pid PID]   stop the current item and the runner / stop after the current item /
                                        stop a training process started outside the queue
@@ -25,7 +26,7 @@ class QueueCommand:
     """
 
     NAME = "queue"
-    HELP = "experiment queue: add, list, remove, start, run, stop, skip"
+    HELP = "experiment queue: add, list, remove, up, down, start, run, stop, skip"
 
     @staticmethod
     def add_arguments(parser: argparse.ArgumentParser):
@@ -45,6 +46,9 @@ class QueueCommand:
         actions.add_parser("list", help="list the items")
         remove = actions.add_parser("remove", help="remove an item that is not running")
         remove.add_argument("id", type=int)
+        for direction in ("up", "down"):
+            move = actions.add_parser(direction, help=f"move an item waiting to run one place {direction}")
+            move.add_argument("id", type=int)
         actions.add_parser("start", help="start the runner in the background")
         actions.add_parser("run", help="run the runner in the foreground")
 
@@ -94,6 +98,9 @@ class QueueCommand:
                 print(f"{item.id:>3}  {item.status:<11}  {item.label():<30}  {item.finished or item.started or item.added}")
         elif args.action == "remove":
             print(f"removed item {Queue.remove(args.id).id}")
+        elif args.action in ("up", "down"):
+            item = Queue.move(args.id, -1 if args.action == "up" else 1)
+            print(f"moved item {item.id} ({item.label()}) {args.action}")
         elif args.action == "start":
             print(QueueRunner.start_detached())
         elif args.action == "run":
