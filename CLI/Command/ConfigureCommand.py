@@ -7,14 +7,14 @@ class ConfigureCommand:
     """
 
     NAME = "configure"
-    HELP = "download the CHB-MIT files with seizures and create the database"
+    HELP = "download the files with seizures of a dataset and create the database"
 
     @staticmethod
     def add_arguments(parser: argparse.ArgumentParser):
         """
-        No options.
+        Dataset to configure (default: CHB-MIT).
         """
-        pass
+        parser.add_argument("--dataset", choices=["CHBMIT", "Siena"], default="CHBMIT", help="dataset to download and register (default: CHBMIT)")
 
     @staticmethod
     def execute(args: argparse.Namespace):
@@ -23,10 +23,11 @@ class ConfigureCommand:
         """
         import Database.DatabaseConfiguration as DBConfig
         import Dataset.DatasetConfigure as DTConfig
-        from Dataset.DatasetTypeEnum import DatasetTypeEnum
+        from Dataset.DatasetTypeEnum import dataset_enum_by_name
 
         if not DBConfig.is_configured():
             DBConfig.configure()
 
-        if not DTConfig.is_configured(DatasetTypeEnum.CHBMIT):
-            DTConfig.configure(DatasetTypeEnum.CHBMIT)
+        dataset_type = dataset_enum_by_name(args.dataset)
+        if not DTConfig.is_configured(dataset_type):
+            DTConfig.configure(dataset_type)

@@ -8,6 +8,7 @@ class DatasetTypeEnum(Enum):
 
     NONE = 0
     CHBMIT = 1
+    Siena = 2
 
 
 def dataset_enum_by_name(dataset_name: str) -> DatasetTypeEnum:
@@ -16,6 +17,7 @@ def dataset_enum_by_name(dataset_name: str) -> DatasetTypeEnum:
     """
     dataset_map = {
         "CHBMIT": DatasetTypeEnum.CHBMIT,
+        "Siena": DatasetTypeEnum.Siena,
     }
 
     if dataset_name in dataset_map:

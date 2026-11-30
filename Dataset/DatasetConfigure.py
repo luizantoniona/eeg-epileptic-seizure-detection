@@ -1,5 +1,7 @@
 import Dataset.CHBMIT.ConfigureCHBMIT as ConfigureCHBMIT
 import Dataset.CHBMIT.DatasetCHBMIT as DatasetCHBMIT
+import Dataset.Siena.ConfigureSiena as ConfigureSiena
+import Dataset.Siena.DatasetSiena as DatasetSiena
 from Database.DatabaseSummary import DatabaseSummary
 from Dataset.DatasetTypeEnum import DatasetTypeEnum
 
@@ -11,6 +13,10 @@ def configure(dataset_type: DatasetTypeEnum):
     match dataset_type:
         case DatasetTypeEnum.CHBMIT:
             ConfigureCHBMIT.download_and_process()
+            return
+
+        case DatasetTypeEnum.Siena:
+            ConfigureSiena.download_and_process()
             return
 
         case _:
@@ -25,6 +31,10 @@ def is_configured(dataset_type: DatasetTypeEnum) -> bool:
         case DatasetTypeEnum.CHBMIT:
             seizure_files = DatabaseSummary().summaries_with_anomaly(dataset_name=dataset_type.name)
             return len(seizure_files) >= DatasetCHBMIT.MIN_SEIZURE_FILES
+
+        case DatasetTypeEnum.Siena:
+            seizure_files = DatabaseSummary().summaries_with_anomaly(dataset_name=dataset_type.name)
+            return len(seizure_files) >= DatasetSiena.MIN_SEIZURE_FILES
 
         case _:
             print(f"DatasetConfigure [NOT_MAPPED]: {dataset_type.name}")

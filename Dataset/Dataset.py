@@ -5,6 +5,7 @@ Dataset-specific information used by the generic pipeline (subjects, reading, re
 import mne
 
 import Dataset.CHBMIT.DatasetCHBMIT as DatasetCHBMIT
+import Dataset.Siena.DatasetSiena as DatasetSiena
 from Dataset.DatasetTypeEnum import DatasetTypeEnum, dataset_enum_by_name
 
 
@@ -17,6 +18,9 @@ def _module(dataset):
     match dataset_type:
         case DatasetTypeEnum.CHBMIT:
             return DatasetCHBMIT
+
+        case DatasetTypeEnum.Siena:
+            return DatasetSiena
 
         case _:
             raise ValueError(f"Dataset not mapped: {dataset}")
