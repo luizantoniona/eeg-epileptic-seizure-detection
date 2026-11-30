@@ -1,6 +1,27 @@
-# Results on CHB-MIT
+# CHB-MIT Scalp EEG Database
 
-Leave-one-patient-out cross-validation on the CHB-MIT Scalp EEG Database (protocol in [Adjust data for training](../../README.md#adjust-data-for-training) and metric definitions in [Metrics](../../README.md#metrics), in the README). Each cell is the mean ± standard deviation across the test patients (16 patients); accuracy, precision, sensitivity, specificity and F1-score in %.
+- [Dataset](#dataset)
+- [Results](#results)
+- [References](#references)
+
+## Dataset
+
+This project utilizes the [CHB-MIT Scalp EEG Database v1.0.0](https://physionet.org/content/chbmit/1.0.0/) from PhysioNet [1]. The dataset was collected at Boston Children’s Hospital and includes EEG recordings from 22 pediatric patients with intractable seizures.
+
+- **Sampling rate**: 256 Hz  
+- **Resolution**: 16-bit  
+- **Electrode placement**: 10–20 system (as defined by the [International Federation of Clinical Neurophysiology (IFCN)](https://www.ifcn.info/))
+
+Each subject includes 9 to 42 EEG recordings, with seizure occurrences annotated. A summary file is provided per patient with key metadata such as seizure start times, durations, and file identifiers.
+
+Notes on the records used:
+- Case `chb21` was recorded from the same subject as `chb01` (1.5 years later), so both are treated as the same patient in the patient-wise split.
+- Case `chb24` is excluded because its summary has no file start/end times.
+- Files `chb12_27`, `chb12_28` and `chb12_29` are excluded because they use a different montage, without the 18 common channels.
+
+## Results
+
+Leave-one-patient-out cross-validation on the CHB-MIT Scalp EEG Database (protocol in [Adjust data for training](../Methodology.md#adjust-data-for-training) and metric definitions in [Metrics](../Methodology.md#metrics), in the methodology). Each cell is the mean ± standard deviation across the test patients (16 patients); accuracy, precision, sensitivity, specificity and F1-score in %.
 
 ### Evaluation of RNN
 
@@ -103,3 +124,7 @@ Leave-one-patient-out cross-validation on the CHB-MIT Scalp EEG Database (protoc
 |  | 2s | 0.0000±0.0000 | 0.0000±0.0000 | 0.0000±0.0000 | 0.0000±0.0000 | 0.0000±0.0000 |
 |  | 5s | 0.0000±0.0000 | 0.0000±0.0000 | 0.0000±0.0000 | 0.0000±0.0000 | 0.0000±0.0000 |
 |  | 10s | 0.0000±0.0000 | 0.0000±0.0000 | 0.0000±0.0000 | 0.0000±0.0000 | 0.0000±0.0000 |
+
+## References
+
+[1] Guttag J. CHB-MIT Scalp EEG Database (version 1.0.0). PhysioNet. 2010. Available from: https://doi.org/10.13026/C2K01R
