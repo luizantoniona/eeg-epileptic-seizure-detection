@@ -217,15 +217,15 @@ class QueueTab(QWidget):
 
     def on_add(self):
         """
-        Add the chosen configuration (and start the runner, if checked).
+        Add the chosen configuration, one item per model (and start the runner, if checked).
         """
         try:
-            item = Queue.add(self.domain_widget.domain, self.window_widget.window_size, self.models_widget.selected())
+            added = Queue.add(self.domain_widget.domain, self.window_widget.window_size, self.models_widget.selected())
         except ValueError as error:
             ConfirmDialog.warn(self, "Queue", str(error))
             return
 
-        message = f"added item {item.id}: {item.label()}"
+        message = "added " + ", ".join(f"item {item.id}: {item.label()}" for item in added)
         if self.start_after_add.isChecked():
             message += f"; {QueueRunner.start_detached()}"
 

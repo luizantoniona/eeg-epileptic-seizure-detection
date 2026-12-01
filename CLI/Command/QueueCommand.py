@@ -6,7 +6,7 @@ from Queue.QueueRunner import QueueRunner
 
 DESCRIPTION = """Experiment queue (data/Queue/queue.json): items run in order, one training process at a time.
 
-  add <repr> <window> [--models ...]   add an item (default models: CNN RNN CRNN) and start the runner
+  add <repr> <window> [--models ...]   add one item per model (default: CNN RNN CRNN) and start the runner
   list                                 list the items
   remove <id>                          remove an item that is not running
   up <id> / down <id>                  move an item waiting to run one place up / down
@@ -37,7 +37,7 @@ class QueueCommand:
         parser.description = DESCRIPTION
         actions = parser.add_subparsers(dest="action", required=True, metavar="<action>")
 
-        add = actions.add_parser("add", help="add an item and start the runner")
+        add = actions.add_parser("add", help="add one item per model and start the runner")
         add.add_argument("domain", help="Time, PSDWelch, PSDMultitaper, Spectrogram or DWT")
         add.add_argument("window", type=int, help="1, 2, 5 or 10")
         add.add_argument("--models", nargs="+", default=["CNN", "RNN", "CRNN"])
@@ -89,8 +89,8 @@ class QueueCommand:
         Call the Queue / QueueRunner operation of the action.
         """
         if args.action == "add":
-            item = Queue.add(args.domain, args.window, args.models)
-            print(f"added item {item.id}: {item.label()}")
+            for item in Queue.add(args.domain, args.window, args.models):
+                print(f"added item {item.id}: {item.label()}")
             if not args.no_start:
                 print(QueueRunner.start_detached())
         elif args.action == "list":

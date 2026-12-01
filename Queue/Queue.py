@@ -56,9 +56,10 @@ class Queue:
             os.replace(temporary, QUEUE_FILE)
 
     @staticmethod
-    def add(domain: str, window: int, models: list[str]) -> QueueItem:
+    def add(domain: str, window: int, models: list[str]) -> list[QueueItem]:
         """
-        Validate the configuration and append a new pending item.
+        Validate the configuration and append one pending item per model, so each architecture runs in its own
+        training process (its memory is released before the next one starts).
         """
         domains = [signal.name for signal in cm.signals()]
         architectures = [model.name for model in cm.models()]
@@ -71,14 +72,19 @@ class Queue:
             if model not in architectures:
                 raise ValueError(f"unknown model {model} (options: {', '.join(architectures)})")
 
+        added = []
+
         with Queue.edit() as items:
-            item = QueueItem(id=max((i.id for i in items), default=0) + 1, domain=domain, window=window, models=list(models), added=now())
-            item.history.append(f"{item.added} added")
-            items.append(item)
+            for model in models:
+                item = QueueItem(id=max((i.id for i in items), default=0) + 1, domain=domain, window=window, models=[model], added=now())
+                item.history.append(f"{item.added} added")
+                items.append(item)
+                added.append(item)
 
-        Queue.log_event(f"added item {item.id} ({item.label()})")
+        for item in added:
+            Queue.log_event(f"added item {item.id} ({item.label()})")
 
-        return item
+        return added
 
     @staticmethod
     def remove(item_id: int) -> QueueItem:

@@ -115,7 +115,7 @@ python3 cli.py train --domains PSDMultitaper --windows 1 --models CNN --patients
 ```
 Without options, all configurations and folds are run. Options: `--domains` (`Time`, `PSDWelch`, `PSDMultitaper`, `Spectrogram`, `DWT`), `--windows` (`1`, `2`, `5`, `10`), `--models` (`RNN`, `CNN`, `CRNN`), `--patients` (test patients) and `--tune-only`. Each fold saves its model in `data/Models/`, and its predictions (`.npz`) and run info (times, epochs, GPU memory, machine; `.json`) in `data/Predictions/`.
 
-4. **Or use the queue** (Linux/WSL), which keeps training after the terminal is closed. Each item is one representation × window with one or more architectures:
+4. **Or use the queue** (Linux/WSL), which keeps training after the terminal is closed. Each item is one representation × window × architecture, run in its own process; adding several architectures adds one item per architecture:
 ```
 python3 cli.py queue add PSDMultitaper 1 --models CNN     # adds the item and starts the runner
 python3 cli.py status                                     # progress
