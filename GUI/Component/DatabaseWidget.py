@@ -1,3 +1,4 @@
+from PyQt5.QtCore import pyqtSignal
 from PyQt5.QtWidgets import QHBoxLayout
 
 import Database.DatabaseConfiguration as DatabaseConfiguration
@@ -8,11 +9,13 @@ from GUI.Component.StatusBadge import StatusBadge
 
 class DatabaseWidget(FieldWidget):
     """
-    Database status and its creation.
+    Database status and its creation (configured is emitted after it is created).
     """
 
+    configured = pyqtSignal()
+
     def __init__(self):
-        super().__init__("Database")
+        super().__init__("Tables (eeg_data.db)")
         self.status_badge = StatusBadge()
         self.configure_button = ActionButton("Configure", "primary", on_click=self.on_clicked)
 
@@ -30,6 +33,7 @@ class DatabaseWidget(FieldWidget):
         """
         DatabaseConfiguration.configure()
         self.check_is_configured()
+        self.configured.emit()
 
     def check_is_configured(self):
         """

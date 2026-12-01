@@ -1,8 +1,10 @@
-from PyQt5.QtWidgets import QComboBox
+from PyQt5.QtCore import pyqtSignal
 from PyQt5.QtWidgets import QHBoxLayout
 
+import Database.DatabaseConfiguration as DatabaseConfiguration
 import Dataset.DatasetConfigure as DatasetConfigure
-from Dataset.DatasetTypeEnum import dataset_enum_by_name
+from Database.DatabaseSummary import DatabaseSummary
+from Dataset.DatasetTypeEnum import DatasetTypeEnum
 from GUI.Component.ActionButton import ActionButton
 from GUI.Component.FieldWidget import FieldWidget
 from GUI.Component.StatusBadge import StatusBadge
@@ -11,62 +13,79 @@ from GUI.Thread.DatasetConfigurationThread import DatasetConfigurationThread
 
 class DatasetWidget(FieldWidget):
     """
-    Dataset status and its configuration (download of the files with seizures), run in a background thread.
+    Status of one dataset and its configuration (download of the files with seizures), run in a background thread.
+    The button is enabled only when the database exists, the dataset is not configured and no other configuration
+    is running.
     """
 
-    def __init__(self):
-        super().__init__("Dataset")
-        self.configuration_thread: DatasetConfigurationThread | None = None
-        self.status_badge = StatusBadge("select a dataset", "muted")
-        self.configure_button = ActionButton("Configure", "primary", tooltip="Download the files with seizures and fill the database", on_click=self.configure_dataset)
-        self.configure_button.setEnabled(False)
+    started = pyqtSignal()
+    finished = pyqtSignal()
 
-        self.combo_box = QComboBox()
-        self.combo_box.currentIndexChanged.connect(self.on_selected)
-        self.combo_box.addItems(["Select dataset", "CHBMIT"])
+    def __init__(self, dataset_type: DatasetTypeEnum):
+        super().__init__("Files with seizures")
+        self.dataset_type = dataset_type
+        self.configuration_thread: DatasetConfigurationThread | None = None
+        self.locked = False
+
+        self.status_badge = StatusBadge()
+        self.configure_button = ActionButton("Configure", "primary", tooltip="Download the files with seizures and register them in the database", on_click=self.configure_dataset)
 
         row = QHBoxLayout()
         row.addWidget(self.status_badge)
         row.addStretch()
         row.addWidget(self.configure_button)
-        self.custom_layout.addWidget(self.combo_box)
         self.custom_layout.addLayout(row)
 
-    def on_selected(self):
-        """
-        Show whether the selected dataset is configured.
-        """
-        dataset_name = self.combo_box.currentText()
+        self.refresh()
 
-        if self.combo_box.currentIndex() == 0:
-            self.status_badge.set_status("select a dataset", "muted")
+    def refresh(self):
+        """
+        Show whether the dataset is configured and enable the button only when it can be configured.
+        """
+        if self.busy():
+            return
+
+        if not DatabaseConfiguration.is_configured():
+            self.status_badge.set_status("database not configured", "muted")
             self.configure_button.setEnabled(False)
             return
 
-        configured = DatasetConfigure.is_configured(dataset_type=dataset_enum_by_name(dataset_name))
-        self.status_badge.set_status("configured" if configured else "not configured", "success" if configured else "warning")
-        self.configure_button.setEnabled(not configured)
-        print(f"{'CONFIGURED' if configured else 'NOT CONFIGURED'}: {dataset_name}")
+        configured = DatasetConfigure.is_configured(dataset_type=self.dataset_type)
+        seizure_files = len(DatabaseSummary().summaries_with_anomaly(dataset_name=self.dataset_type.name))
+
+        if configured:
+            self.status_badge.set_status(f"configured · {seizure_files} files", "success")
+        else:
+            self.status_badge.set_status("not configured", "warning")
+
+        self.configure_button.setEnabled(not configured and not self.locked)
+
+    def set_locked(self, locked: bool):
+        """
+        Disable the button while another dataset is being configured.
+        """
+        self.locked = locked
+        self.refresh()
 
     def configure_dataset(self):
         """
-        Configure the selected dataset in a background thread.
+        Configure the dataset in a background thread.
         """
-        self.configuration_thread = DatasetConfigurationThread(self.combo_box.currentText())
+        self.configuration_thread = DatasetConfigurationThread(self.dataset_type.name)
         self.configuration_thread.finished.connect(self.on_configuration_finished)
 
         self.configure_button.setEnabled(False)
-        self.combo_box.setEnabled(False)
         self.status_badge.set_status("configuring...", "info")
         self.configuration_thread.start()
+        self.started.emit()
 
     def on_configuration_finished(self):
         """
-        Enable the selection again and show the new status.
+        Show the new status.
         """
-        print("CONFIGURATION FINISHED")
-        self.combo_box.setEnabled(True)
-        self.on_selected()
+        print(f"CONFIGURATION FINISHED: {self.dataset_type.name}")
+        self.refresh()
+        self.finished.emit()
 
     def busy(self) -> bool:
         """
