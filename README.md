@@ -142,14 +142,14 @@ The tuning patients and the training/validation split of each fold are determini
 
 ## Running on Google Colab
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/luizantoniona/eeg-epileptic-seizure-detection/blob/main/Notebooks/ColabExperiments.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/luizantoniona/eeg-epileptic-seizure-detection/blob/main/Cloud/ColabExperiments.ipynb)
 
-[`Notebooks/ColabExperiments.ipynb`](Notebooks/ColabExperiments.ipynb) runs whole configurations (tuning and every fold) on a Colab GPU with the same code as `cli.py train`, so it can be used without a local GPU or as an extra machine. Each cell is described in the notebook; in short:
+[`Cloud/ColabExperiments.ipynb`](Cloud/ColabExperiments.ipynb) runs whole configurations (tuning and every fold) on a Colab GPU with the same code as `cli.py train`, so it can be used without a local GPU or as an extra machine. Each cell is described in the notebook; in short:
 
-- **Results are kept on Google Drive** (`Predictions`, `Hyperparameters`, `Models`, `Tuner`, `logs`), so nothing is lost when the session ends; the EEG files, the preprocessing cache and the Python environment stay on the session's local disk.
-- **Set the parameters in the first cell and use *Run all*.** With `MODE = "download"` (once, CPU runtime), it downloads the dataset and stores a copy on Drive; with `MODE = "train"` (GPU + High-RAM runtime), it extracts that copy and trains the chosen configuration.
+- **Results are kept on Google Drive** (`Predictions`, `Hyperparameters`, `Models`, `Tuner`, `logs`), so nothing is lost when the session ends, together with the preprocessing cache, which is copied to the session's local disk when a session starts; the EEG files and the Python environment stay on the local disk.
+- **Set the parameters in the first cell and use *Run all*.** With `MODE = "download"` (once, CPU runtime), it downloads the dataset and stores a copy on Drive; with `MODE = "train"` (GPU + High-RAM runtime), it extracts that copy and trains the chosen configuration, each architecture in its own process.
 - **Same environment as the local runs:** the code is checked out at a fixed commit, and a Python 3.12 environment with the pinned versions of `requirements.txt` is created with `uv`, whatever Python version Colab ships.
-- **Resumable:** if the session drops, running the cells again reloads the finished tuning trials, the saved hyperparameters and the finished folds.
+- **Resumable:** if the session drops, running the cells again reloads the finished tuning trials, the saved hyperparameters and the finished folds, and copies the preprocessing cache from Drive instead of computing it again.
 
 To merge the Colab results with those of another machine, download `Predictions` and `Hyperparameters` (and `Models`, if needed) from Drive, copy them into that machine's `data/` without overwriting existing files, and run `python3 cli.py collect` (see step 6 above). Run each configuration on a single machine.
 
