@@ -87,17 +87,14 @@ QCheckBox::indicator:disabled { background: $alt; border-color: $border; }
 QGroupBox { background: $surface; border: 1px solid $border; border-radius: 8px; margin-top: 16px; padding: 14px 10px 10px 10px; }
 QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 4px; color: $muted; }
 
-QPushButton { background: $surface; border: 1px solid $border; border-radius: 6px; padding: 6px 14px; }
-QPushButton:hover { border-color: $accent; }
-QPushButton:pressed { background: $alt; }
-QPushButton:disabled { color: $muted; background: $alt; border-color: $border; }
-QPushButton[variant="primary"] { background: $accent; color: $accent_text; border-color: $accent; font-weight: 600; }
-QPushButton[variant="primary"]:disabled { background: $alt; color: $muted; border-color: $border; }
+QPushButton { background: $surface; color: $accent; border: 1px solid $accent; border-radius: 6px; padding: 6px 14px; font-weight: 600; }
+QPushButton:hover { background: $info_bg; }
+QPushButton:pressed { background: $selection; }
 QPushButton[variant="danger"] { color: $danger; border-color: $danger; }
-QPushButton[variant="danger"]:hover { background: $danger_bg; }
-QPushButton[variant="danger"]:disabled { color: $muted; border-color: $border; }
-QPushButton[variant="flat"] { border: none; color: $muted; padding: 4px 8px; }
-QPushButton[variant="flat"]:hover { color: $text; }
+QPushButton[variant="danger"]:hover, QPushButton[variant="danger"]:pressed { background: $danger_bg; }
+QPushButton[variant="flat"] { border: none; color: $muted; padding: 4px 8px; font-weight: normal; }
+QPushButton[variant="flat"]:hover { color: $text; background: transparent; }
+QPushButton:disabled, QPushButton[variant="primary"]:disabled, QPushButton[variant="danger"]:disabled { color: $muted; background: $muted_bg; border: 1px solid $muted_bg; }
 
 QComboBox { background: $surface; border: 1px solid $border; border-radius: 6px; padding: 6px 28px 6px 10px; }
 QComboBox:hover, QComboBox:focus { border-color: $accent; }

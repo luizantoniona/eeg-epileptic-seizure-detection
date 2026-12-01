@@ -5,8 +5,8 @@ from GUI.Style.Theme import Theme
 
 class ActionButton(QPushButton):
     """
-    Push button with a style variant: "default", "primary" (main action of a panel), "danger" (stops or removes
-    something) or "flat" (secondary action without border).
+    Push button with a style variant: "default" or "primary" (blue outline), "danger" (red outline: stops or
+    removes something) or "flat" (secondary action without border). Disabled buttons are gray.
     """
 
     def __init__(self, text: str, variant: str = "default", tooltip: str = "", on_click=None):
