@@ -8,7 +8,7 @@ This project focuses on the detection of epileptic seizures in EEG data using va
 - [Packages](#packages)
 - [Command-Line Interface](#command-line-interface)
 - [Running the Experiments](#running-the-experiments)
-- [Running on Google Colab](#running-on-google-colab)
+- [Running in the Cloud](#running-in-the-cloud)
 - [Graphical Application](#graphical-application)
 - [Methodology](#methodology)
 - [Datasets and Results](#datasets-and-results)
@@ -140,18 +140,23 @@ python3 cli.py collect
 
 The tuning patients and the training/validation split of each fold are deterministic, so the folds of one configuration can be split across machines (sharing the same `best_hyperparameters.json`, e.g. after `train --tune-only` on one machine) and still use the same data splits.
 
-## Running on Google Colab
+## Running in the Cloud
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/luizantoniona/eeg-epileptic-seizure-detection/blob/main/Cloud/ColabExperiments.ipynb)
+The folder [`Cloud/`](Cloud/) runs whole configurations (tuning and every fold) on a cloud GPU with the same code as `cli.py train`, so they can be used without a local GPU or as extra machines. All of them check out the code at a fixed commit and create a Python 3.12 environment with the pinned versions of `requirements.txt` with `uv`, and all of them resume: finished tuning trials, saved hyperparameters and finished folds are reused.
 
-[`Cloud/ColabExperiments.ipynb`](Cloud/ColabExperiments.ipynb) runs whole configurations (tuning and every fold) on a Colab GPU with the same code as `cli.py train`, so it can be used without a local GPU or as an extra machine. Each cell is described in the notebook; in short:
+| | Google Colab | Kaggle |
+|---|---|---|
+| File | [`ColabExperiments.ipynb`](Cloud/Colab/ColabExperiments.ipynb) | [`KaggleExperiments.ipynb`](Cloud/Kaggle/KaggleExperiments.ipynb) |
+| How it runs | *Run all* in the browser | *Save & Run All (Commit)*, without the browser |
+| Dataset | downloaded once, kept on Drive as `chbmit_data.tar` | a private Kaggle Dataset with `chbmit_data.tar` |
+| Results | Google Drive | the output of each version (the next version takes it as input) |
+| Preprocessing cache | Google Drive | the output of each version |
 
-- **Results are kept on Google Drive** (`Predictions`, `Hyperparameters`, `Models`, `Tuner`, `logs`), so nothing is lost when the session ends, together with the preprocessing cache, which is copied to the session's local disk when a session starts; the EEG files and the Python environment stay on the local disk.
-- **Set the parameters in the first cell and use *Run all*.** With `MODE = "download"` (once, CPU runtime), it downloads the dataset and stores a copy on Drive; with `MODE = "train"` (GPU + High-RAM runtime), it extracts that copy and trains the chosen configuration, each architecture in its own process.
-- **Same environment as the local runs:** the code is checked out at a fixed commit, and a Python 3.12 environment with the pinned versions of `requirements.txt` is created with `uv`, whatever Python version Colab ships.
-- **Resumable:** if the session drops, running the cells again reloads the finished tuning trials, the saved hyperparameters and the finished folds, and copies the preprocessing cache from Drive instead of computing it again.
+**Google Colab** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/luizantoniona/eeg-epileptic-seizure-detection/blob/main/Cloud/Colab/ColabExperiments.ipynb): set the parameters in the first cell and use *Run all*. With `MODE = "download"` (once, CPU runtime) it stores the dataset on Drive; with `MODE = "train"` (GPU + High-RAM runtime) it trains the chosen configuration, each architecture in its own process, and keeps the preprocessing cache on Drive.
 
-To merge the Colab results with those of another machine, download `Predictions` and `Hyperparameters` (and `Models`, if needed) from Drive, copy them into that machine's `data/` without overwriting existing files, and run `python3 cli.py collect` (see step 6 above). Run each configuration on a single machine.
+**Kaggle:** import the notebook, add the dataset as input, turn on the GPU and the internet, set the parameters and use *Save & Run All (Commit)*. Training stops before Kaggle's session limit; to go on, add the output of the previous version as input and run a new version.
+
+To merge the results with those of another machine, copy `Predictions` and `Hyperparameters` (and `Models`, if needed) into that machine's `data/` without overwriting existing files, and run `python3 cli.py collect` (see step 6 above). Run each configuration on a single machine.
 
 ## Graphical Application
 
