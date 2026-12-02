@@ -2,7 +2,9 @@
 *_checkpoints/
 *pycache*/
 .tex/
+.venv/
 data/
+venv/
 
 #Files
 *.db
