@@ -62,6 +62,9 @@ class ResultsSummary:
         hosts = sorted({patient["host"] for patient in patients if patient["host"]})
         summary["hosts"] = ", ".join(hosts)
 
+        environments = sorted({patient["environment"] for patient in patients if patient["environment"]})
+        summary["environments"] = ", ".join(environments)
+
         return summary
 
     @staticmethod
@@ -99,6 +102,7 @@ class ResultsSummary:
                     "training_seconds": run_info.get("training_seconds"),
                     "gpu_peak_memory_mb": run_info.get("gpu_peak_memory_mb"),
                     "host": machine.get("host"),
+                    "environment": machine.get("environment"),
                 }
             )
         return patients

@@ -20,8 +20,8 @@ from Report.ResultsSummary import ResultsSummary
 
 DATABASE = "data/eeg_data.db"
 
-CONFIGURATION_COLUMNS = ["Window", "Representation", "Model", "Folds", "Accuracy (%)", "Precision (%)", "Sensitivity (%)", "Specificity (%)", "F1 (%)", "AUC", "Tuning", "Fold (mean)", "Total", "Machine"]
-PATIENT_COLUMNS = ["Patient", "Segments", "TP", "TN", "FP", "FN", "Accuracy (%)", "Precision (%)", "Sensitivity (%)", "Specificity (%)", "F1 (%)", "AUC", "Epochs", "Training", "GPU peak (MB)", "Machine"]
+CONFIGURATION_COLUMNS = ["Window", "Representation", "Model", "Folds", "Accuracy (%)", "Precision (%)", "Sensitivity (%)", "Specificity (%)", "F1 (%)", "AUC", "Tuning", "Fold (mean)", "Total", "Machine", "Environment"]
+PATIENT_COLUMNS = ["Patient", "Segments", "TP", "TN", "FP", "FN", "Accuracy (%)", "Precision (%)", "Sensitivity (%)", "Specificity (%)", "F1 (%)", "AUC", "Epochs", "Training", "GPU peak (MB)", "Machine", "Environment"]
 
 # Metric columns colored by value (metric names as in ResultsSummary), per table.
 CONFIGURATION_METRICS = {4: "accuracy", 5: "precision", 6: "sensitivity", 7: "specificity", 8: "f1_score", 9: "auc"}
@@ -123,11 +123,11 @@ class ResultsTab(QWidget):
         toolbar.addWidget(self.reload_button)
         toolbar.addWidget(self.collect_button)
 
-        self.configuration_table = DataTable(CONFIGURATION_COLUMNS, left_columns=(1, 2, 13))
+        self.configuration_table = DataTable(CONFIGURATION_COLUMNS, left_columns=(1, 2, 13, 14))
         self.configuration_table.itemSelectionChanged.connect(self.on_selection)
         configurations_box = Section("Configurations (mean ± standard deviation across test patients)").add(toolbar).add(self.configuration_table, 1)
 
-        self.patient_table = DataTable(PATIENT_COLUMNS, left_columns=(0, 15), selectable=False)
+        self.patient_table = DataTable(PATIENT_COLUMNS, left_columns=(0, 15, 16), selectable=False)
         self.patients_box = Section("Test patients").add(self.patient_table)
 
         self.tuning_panel = TuningPanel()
@@ -211,6 +211,7 @@ class ResultsTab(QWidget):
                     duration(summary["fold_seconds"]),
                     duration(summary["total_seconds"]),
                     summary["hosts"],
+                    summary["environments"],
                 ]
             )
             keys.append((summary["dataset"], summary["domain"], summary["model"], summary["window"]))
@@ -285,6 +286,7 @@ class ResultsTab(QWidget):
                     duration(patient["training_seconds"]),
                     "-" if patient["gpu_peak_memory_mb"] is None else patient["gpu_peak_memory_mb"],
                     patient["host"] or "-",
+                    patient["environment"] or "",
                 ]
             )
             colors.append(self.metric_colors(PATIENT_METRICS, patient))

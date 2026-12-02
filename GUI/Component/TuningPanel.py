@@ -6,7 +6,7 @@ from PyQt5.QtWidgets import QWidget
 from GUI.Component.DataTable import DataTable
 from GUI.Style.Theme import Theme
 
-SUMMARY_FIELDS = ["Patients", "Search", "Trials", "Time", "Machine", "GPU"]
+SUMMARY_FIELDS = ["Patients", "Search", "Trials", "Time", "Machine", "Environment", "GPU"]
 
 
 class TuningPanel(QWidget):
@@ -61,6 +61,7 @@ class TuningPanel(QWidget):
             "Trials": trials,
             "Time": tuning_time if tuning else "-",
             "Machine": machine.get("host", "-"),
+            "Environment": machine.get("environment") or "",
             "GPU": machine.get("gpu", "-"),
         }
 
