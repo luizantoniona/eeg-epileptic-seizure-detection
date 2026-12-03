@@ -150,19 +150,35 @@ The tuning patients and the training/validation split of each fold are determini
 
 ## Running in the Cloud
 
-The folder [`Cloud/`](Cloud/) runs whole configurations (tuning and every fold) on a cloud GPU with the same code as `cli.py train`, so they can be used without a local GPU or as extra machines. All of them check out the code at a fixed commit and create a Python 3.12 environment with the pinned versions of `requirements.txt` with `uv`, and all of them resume: finished tuning trials, saved hyperparameters and finished folds are reused.
+The folder [`Cloud/`](Cloud/) runs whole configurations (tuning and every fold) on a cloud GPU with the same code as `cli.py train`, so they can be used without a local GPU or as extra machines. The notebooks check out the code at a fixed commit (on RunPod, check it out after cloning), all of them create a Python 3.12 environment with the pinned versions of `requirements.txt` with `uv`, and all of them resume: finished tuning trials, saved hyperparameters and finished folds are reused.
 
-| | Google Colab | Kaggle |
-|---|---|---|
-| File | [`ColabExperiments.ipynb`](Cloud/Colab/ColabExperiments.ipynb) | [`KaggleExperiments.ipynb`](Cloud/Kaggle/KaggleExperiments.ipynb) |
-| How it runs | *Run all* in the browser | *Save & Run All (Commit)*, without the browser |
-| Dataset | downloaded once, kept on Drive as `chbmit_data.tar` | a private Kaggle Dataset with `chbmit_data.tar` |
-| Results | Google Drive | the output of each version (the next version takes it as input) |
-| Preprocessing cache | Google Drive | the output of each version |
+| | Google Colab | Kaggle | RunPod |
+|---|---|---|---|
+| File | [`ColabExperiments.ipynb`](Cloud/Colab/ColabExperiments.ipynb) | [`KaggleExperiments.ipynb`](Cloud/Kaggle/KaggleExperiments.ipynb) | [`SetupPod.sh`](Cloud/RunPod/SetupPod.sh), [`QueueExperiments.sh`](Cloud/RunPod/QueueExperiments.sh) and [`QueueStatus.sh`](Cloud/RunPod/QueueStatus.sh) |
+| How it runs | *Run all* in the browser | *Save & Run All (Commit)*, without the browser | the experiment queue (`cli.py queue`), as on a local machine |
+| Dataset | downloaded once, kept on Drive as `chbmit_data.tar` | a private Kaggle Dataset with `chbmit_data.tar` | downloaded once to the network volume |
+| Results | Google Drive | the output of each version (the next version takes it as input) | the network volume (`/workspace/data`) |
+| Preprocessing cache | Google Drive | the output of each version | the network volume |
 
 **Google Colab** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/luizantoniona/eeg-epileptic-seizure-detection/blob/main/Cloud/Colab/ColabExperiments.ipynb): set the parameters in the first cell and use *Run all*. With `MODE = "download"` (once, CPU runtime) it stores the dataset on Drive; with `MODE = "train"` (GPU + High-RAM runtime) it trains the chosen configuration, each architecture in its own process, and keeps the preprocessing cache on Drive.
 
 **Kaggle:** import the notebook, add the dataset as input, turn on the GPU and the internet, set the parameters and use *Save & Run All (Commit)*. Training stops before Kaggle's session limit; to go on, add the output of the previous version as input and run a new version.
+
+**RunPod:** create a pod with a network volume at `/workspace` and enough RAM for the configuration (e.g. 64 GB or more for the spectrogram with 10 s windows). The network volume does not support `chmod`, so the repository and the Python environment stay on the container disk and only `data/` goes to the volume. In the pod's terminal:
+
+```bash
+cd /root
+git clone https://github.com/luizantoniona/eeg-epileptic-seizure-detection.git eeg
+cd eeg
+bash Cloud/RunPod/SetupPod.sh
+bash Cloud/RunPod/QueueExperiments.sh
+```
+
+- `SetupPod.sh` links `data/` to the volume, creates the Python environment, checks that TensorFlow sees the GPU (before downloading anything) and downloads the dataset to the volume once.
+- `QueueExperiments.sh` puts the configurations set at its top (`DOMAINS`, `WINDOWS`, `MODELS`) in the experiment queue, one item per model, and starts it in the background. Items already in the queue are not added again.
+- `QueueStatus.sh` shows the queue, the GPU, RAM and disk use, and the last lines of the running item's log (`bash Cloud/RunPod/QueueStatus.sh 30` for 30 lines).
+
+The container disk is erased when the pod stops: after a restart, run the same commands again; the queue resumes and finished tuning trials and folds are reused. The pod is billed while it runs: stop it when the queue is done.
 
 To merge the results with those of another machine, copy `Predictions` and `Hyperparameters` (and `Models`, if needed) into that machine's `data/` without overwriting existing files, and run `python3 cli.py collect` (see step 6 above). Run each configuration on a single machine.
 
