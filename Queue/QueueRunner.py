@@ -147,7 +147,7 @@ class QueueRunner:
         Train one item. Returns False when the runner must stop.
         """
         item = Queue.get(item_id)
-        log = f"{LOG_DIR}/train_{item.domain}{item.window}.log"
+        log = f"{LOG_DIR}/train_{item.domain}{item.window}_{'_'.join(item.models)}.log"
         command = [sys.executable, "-u", "cli.py", "train", "--domains", item.domain, "--windows", str(item.window), "--models", *item.models]
 
         with open(log, "a") as output:
