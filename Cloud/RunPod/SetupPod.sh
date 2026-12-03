@@ -48,8 +48,11 @@ free -g | head -2
 df -h "$WORK" | tail -1
 
 echo "== dataset"
-EDF_FILES=$(find data/CHBMIT -name '*.edf' 2> /dev/null | wc -l)
-[ "$EDF_FILES" = 131 ] || "$VENV/bin/python" -u cli.py configure
+"$VENV/bin/python" -u cli.py configure
+
+# configure skips the registration once the database has enough files, so a file whose download failed in an earlier
+# run stays out of the database even after its EDF is downloaded. Download and register whatever is missing.
+"$VENV/bin/python" -u -c "import Dataset.CHBMIT.ConfigureCHBMIT as C; C.download_and_process()" | grep -E "DOWNLOADED|INSERTING|FAILED|NOT POSSIBLE" || true
 echo "patient folders: $(ls data/CHBMIT | wc -l) ($(du -sh data/CHBMIT | cut -f1))"
 
 # The same 131 seizure files as the other machines (a failed download leaves a file out of the database).
