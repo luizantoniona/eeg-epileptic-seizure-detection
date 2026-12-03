@@ -10,6 +10,7 @@ TUNING_FOLDS = 6
 EXPECTED_FOLDS = {1: 16, 2: 16, 5: 16, 10: 16}
 TAIL_BYTES = 4 * 2**20  # logs grow to hundreds of MB (progress bars): key lines are read from the end only
 TRAINING_MARK = "##### TRAINING (LOPOCV) "
+NO_GPU_MARK = "WARNING: NO GPU"  # start of Trainer.NO_GPU_WARNING (importing the Trainer would load TensorFlow)
 ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*m")
 TRAINING = re.compile(re.escape(TRAINING_MARK) + r"(\w+) ")
 TRIAL = re.compile(r"Running Trial #(\d+)")
@@ -59,7 +60,7 @@ class LogState:
             self.reset_run()
             self.started = True
 
-        if "Traceback" in line or "FAILED" in line:
+        if "Traceback" in line or "FAILED" in line or NO_GPU_MARK in line:
             self.errors = (self.errors + [line])[-5:]
 
         if match := TRAINING.search(line):

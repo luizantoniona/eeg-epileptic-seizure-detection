@@ -61,6 +61,9 @@ VALIDATION_PATIENT_FRACTION = 0.2
 
 RANDOM_SEED = 42
 
+# Shown in the training log (and by `status` and the GUI) when TensorFlow does not see a GPU.
+NO_GPU_WARNING = "WARNING: NO GPU - TensorFlow does not see a GPU, training runs on the CPU (much slower; see the README)"
+
 
 class Trainer:
     """
@@ -86,6 +89,9 @@ class Trainer:
                            and the folds of one configuration can be split across machines.
             tune_only: only run (or load) the hyperparameter tuning, without training any fold.
         """
+        if Trainer.machine_info()["gpu"] is None:
+            print(NO_GPU_WARNING)
+
         tuning = Trainer.tuning_patients(dataset_type)
         evaluation_patients = sorted(p for p in np.unique(groups) if p not in tuning)
         print(f"TUNING patients ({len(tuning)}): {tuning}")

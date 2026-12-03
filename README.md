@@ -105,6 +105,14 @@ pip install -r requirements.txt
 ```
 cd eeg-epileptic-seizure-detection && source venv/bin/activate
 ```
+**Check that TensorFlow sees the GPU** (Linux/WSL); an empty list means training runs on the CPU, several times slower, and the training log, `status` and the GUI show `WARNING: NO GPU`:
+```
+python3 -c "import tensorflow as tf; print(tf.config.list_physical_devices('GPU'))"
+```
+If `nvidia-smi` works but the list is empty, run the same command with `TF_CPP_MAX_VLOG_LEVEL=1` in front to see which CUDA library failed to load. When it reports `Could not load dynamic library` for a library that is present in `venv/lib/python3.12/site-packages/nvidia/*/lib`, add those folders to the library path in the virtual environment, then deactivate and activate it again (and restart the queue from that terminal):
+```
+echo 'export LD_LIBRARY_PATH=$(python -c "import glob, os; print(chr(58).join(sorted(glob.glob(os.environ[\"VIRTUAL_ENV\"] + \"/lib/python3.12/site-packages/nvidia/*/lib\"))))")' >> venv/bin/activate
+```
 2. **Download the dataset and create the database** (CHB-MIT files with seizures, about 8 GB, in `data/`):
 ```
 python3 cli.py configure
