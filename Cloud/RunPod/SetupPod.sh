@@ -26,6 +26,8 @@ mkdir -p "$DATA"
 [ -L data ] || { echo "data/ is not a link to $DATA: move it away and run the script again"; exit 1; }
 
 echo "== Python environment"
+# The pod template may point the caches to the volume, where uv cannot set file permissions.
+export UV_CACHE_DIR=/root/.cache/uv
 command -v uv > /dev/null || pip install -q uv || pip install -q --break-system-packages uv
 [ -x "$VENV/bin/python" ] || uv venv -q --python 3.12 "$VENV"
 grep -iv pyqt5 requirements.txt > /tmp/requirements_runpod.txt
@@ -53,10 +55,10 @@ echo "== dataset"
 # configure skips the registration once the database has enough files, so a file whose download failed in an earlier
 # run stays out of the database even after its EDF is downloaded. Download and register whatever is missing.
 "$VENV/bin/python" -u -c "import Dataset.CHBMIT.ConfigureCHBMIT as C; C.download_and_process()" | grep -E "DOWNLOADED|INSERTING|FAILED|NOT POSSIBLE" || true
-echo "patient folders: $(ls data/CHBMIT | wc -l) ($(du -sh data/CHBMIT | cut -f1))"
+echo "patient folders: $(ls data/CHBMIT | wc -l) ($(du -shL data/CHBMIT | cut -f1))"
 
 # The same 131 seizure files as the other machines (a failed download leaves a file out of the database).
-EDF_FILES=$(find data/CHBMIT -name '*.edf' | wc -l)
+EDF_FILES=$(find -L data/CHBMIT -name '*.edf' | wc -l)
 echo "seizure EDF files: $EDF_FILES"
 [ "$EDF_FILES" = 131 ] || { echo "expected 131 EDF files: run the script again to download the missing ones"; exit 1; }
 "$VENV/bin/python" - << 'EOF'
