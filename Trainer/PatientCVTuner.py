@@ -1,4 +1,5 @@
 import gc
+import time
 
 import keras
 import keras_tuner as kt
@@ -15,12 +16,14 @@ class PatientCVTuner(kt.BayesianOptimization):
 
     def run_trial(self, trial, data, labels, folds, epochs, batch_size, callbacks=None):
         """
-        Train one model per tuning fold and return the trial metrics (median over the folds).
+        Train one model per tuning fold and return the trial metrics (median over the folds) and the trial duration
+        (trial_seconds, saved in trial.json so the tuning time adds up when a search is resumed on another machine).
 
         Args:
             folds: dict mapping each validation patient to (train_index, val_index) into data/labels.
             callbacks: Keras callbacks used in every fold (EarlyStopping resets its state at the start of each fit).
         """
+        start = time.perf_counter()
         per_fold = {"val_loss": [], "val_accuracy": [], "accuracy": [], "best_epoch": []}
         results = {}
 
@@ -49,5 +52,6 @@ class PatientCVTuner(kt.BayesianOptimization):
             gc.collect()
 
         results.update({name: float(np.median(values)) for name, values in per_fold.items()})
+        results["trial_seconds"] = time.perf_counter() - start
 
         return results

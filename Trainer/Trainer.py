@@ -237,8 +237,9 @@ class Trainer:
         Hyperparameter search on the reserved tuning patients only, each trial scored by leave-one-patient-out over
         those patients (see PatientCVTuner). Runs once per configuration: when best_hyperparameters.json already
         exists (e.g. copied from the machine that ran the tuning), it is loaded instead, so folds run on different
-        machines use the same hyperparameters. An interrupted search is resumed from the tuner directory (the time
-        of the interrupted part is not recorded).
+        machines use the same hyperparameters. An interrupted search is resumed from the tuner directory, on this or
+        another machine: tuning_seconds is the sum of the durations of the completed trials (the interrupted trial,
+        redone from scratch, is not counted), tuning_session_seconds the wall time of the session that finished it.
         """
         hps_file = f"{Trainer.fold_dir('Hyperparameters', dataset_type, model_type, signal_type, window_length)}/best_hyperparameters.json"
 
@@ -260,7 +261,8 @@ class Trainer:
         keras.utils.set_random_seed(RANDOM_SEED)
         start = time.perf_counter()
         best_hps = Trainer.optimize_hyperparameters(dataset_type, model_type, signal_type, window_length, data, labels, folds, TUNER_PROJECT)
-        tuning_seconds = time.perf_counter() - start
+        session_seconds = time.perf_counter() - start
+        trial_seconds = Trainer.trial_seconds(f"{Trainer.fold_dir('Tuner', dataset_type, model_type, signal_type, window_length)}/{TUNER_PROJECT}")
 
         os.makedirs(os.path.dirname(hps_file), exist_ok=True)
         with open(hps_file, "w") as f:
@@ -271,7 +273,9 @@ class Trainer:
                     "tuning_scheme": "leave-one-patient-out over the tuning patients; score = median over the folds of the best validation loss",
                     "tuning_search": {"method": "Bayesian optimization (Gaussian process)", "trials": TUNER_MAX_TRIALS, "initial_random_trials": TUNER_INITIAL_POINTS, "seed": RANDOM_SEED},
                     "tuning_folds": {patient: {"train_segments": int(len(train)), "validation_segments": int(len(val))} for patient, (train, val) in folds.items()},
-                    "tuning_seconds": round(tuning_seconds, 3),
+                    "tuning_seconds": round(sum(trial_seconds), 3),
+                    "tuning_trials_timed": len(trial_seconds),
+                    "tuning_session_seconds": round(session_seconds, 3),
                     "machine": Trainer.machine_info(),
                     "hyperparameters": best_hps.values,
                 },
@@ -291,6 +295,27 @@ class Trainer:
         version = saved.get("protocol_version")
         if version != PROTOCOL_VERSION:
             raise RuntimeError(f"{path} is from protocol version {version}, current is {PROTOCOL_VERSION}: archive the old results first")
+
+    @staticmethod
+    def trial_seconds(tuner_dir: str) -> list:
+        """
+        Durations of the completed trials of a search (trial_seconds in each trial.json), whatever machine ran them.
+        Trials without a recorded duration are left out (tuning_trials_timed then falls below the number of trials).
+        """
+        seconds = []
+        for name in sorted(os.listdir(tuner_dir)):
+            path = f"{tuner_dir}/{name}/trial.json"
+            if not name.startswith("trial_") or not os.path.exists(path):
+                continue
+
+            with open(path) as f:
+                trial = json.load(f)
+
+            metric = trial.get("metrics", {}).get("metrics", {}).get("trial_seconds")
+            if trial.get("status") == "COMPLETED" and metric:
+                seconds.append(float(metric["observations"][0]["value"][0]))
+
+        return seconds
 
     @staticmethod
     def hyperparameters_from_values(values: dict) -> kt.HyperParameters:
