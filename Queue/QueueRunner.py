@@ -50,8 +50,12 @@ class QueueRunner:
         if not os.path.exists(RUNNER_FILE):
             return None
 
-        with open(RUNNER_FILE) as f:
-            runner = json.load(f)
+        try:
+            with open(RUNNER_FILE) as f:
+                runner = json.load(f)
+        except (json.JSONDecodeError, OSError):
+            # Written by a runner that is starting (or not yet visible on a network volume).
+            return None
 
         return runner if Process.is_same(runner["pid"], runner["process_start"], runner["host"]) else None
 
