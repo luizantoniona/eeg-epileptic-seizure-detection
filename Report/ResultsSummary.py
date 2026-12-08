@@ -5,8 +5,6 @@ from statistics import pstdev
 
 import Utils.Commons as cm
 
-# Test patients per window: 22 subjects minus the 6 tuning patients (every subject has segments in every window).
-EXPECTED_FOLDS = {1: 16, 2: 16, 5: 16, 10: 16}
 METRICS = ["accuracy", "precision", "sensitivity", "specificity", "f1_score", "auc"]
 
 
@@ -37,18 +35,22 @@ class ResultsSummary:
     def configuration(dataset_name: str, signal_name: str, model_name: str, window_length: int) -> dict:
         """
         Mean and standard deviation of each metric, plus the tuning and training times of one configuration.
+        A configuration is complete when it has one fold per evaluation patient of its dataset.
         """
+        from Trainer.TuningPatients import evaluation_patients
+
         patients = ResultsSummary.patients(dataset_name, signal_name, model_name, window_length)
         tuning = ResultsSummary.tuning(dataset_name, signal_name, model_name, window_length)
+        expected = evaluation_patients(dataset_name)
         summary = {
             "dataset": dataset_name,
             "domain": signal_name,
             "model": model_name,
             "window": window_length,
             "folds": len(patients),
-            "expected_folds": EXPECTED_FOLDS.get(window_length),
+            "expected_folds": len(expected) if expected is not None else None,
         }
-        summary["complete"] = summary["folds"] == summary["expected_folds"]
+        summary["complete"] = expected is not None and sorted(patient["patient"] for patient in patients) == expected
 
         for metric in METRICS:
             values = [patient[metric] for patient in patients if patient[metric] is not None]

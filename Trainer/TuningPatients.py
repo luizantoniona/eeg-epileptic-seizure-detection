@@ -60,6 +60,21 @@ def tuning_patients(dataset_type: DatasetTypeEnum) -> list[str]:
     return chosen
 
 
+def evaluation_patients(dataset_name: str) -> list[str] | None:
+    """
+    Subjects left for the leave-one-patient-out evaluation (every subject of tuning_patients.json except the tuning
+    patients), or None while that file does not exist (it is only read here, never computed).
+    """
+    path = f"data/Cache/{dataset_name}/tuning_patients.json"
+    if not os.path.exists(path):
+        return None
+
+    with open(path) as f:
+        saved = json.load(f)
+
+    return sorted(set(saved["seizure_seconds"]) - set(saved["tuning_patients"]))
+
+
 def evenly_spaced(ranked: list, k: int) -> list:
     """
     k evenly spaced positions (centres of k equal strata) of a ranked list.

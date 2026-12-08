@@ -7,7 +7,6 @@ import Utils.Commons as cm
 
 TRAINER_FILE = "Trainer/Trainer.py"
 TUNING_FOLDS = 6
-EXPECTED_FOLDS = {1: 16, 2: 16, 5: 16, 10: 16}
 TAIL_BYTES = 4 * 2**20  # logs grow to hundreds of MB (progress bars): key lines are read from the end only
 TRAINING_MARK = "##### TRAINING (LOPOCV) "
 NO_GPU_MARK = "WARNING: NO GPU"  # start of Trainer.NO_GPU_WARNING (importing the Trainer would load TensorFlow)
@@ -183,10 +182,13 @@ class Progress:
         progress["position"] = f"{models.index(state.model) + 1}/{len(models)}" if state.model in models else None
 
         if state.fold is not None:
+            from Trainer.TuningPatients import evaluation_patients
+
             directory = cm.output_dir("Predictions", cm.datasets().name, domain, state.model, window)
+            expected = evaluation_patients(cm.datasets().name)
             progress["phase"] = "folds"
             progress["folds_done"] = len(glob.glob(f"{directory}/*.npz"))
-            progress["folds_total"] = EXPECTED_FOLDS.get(window)
+            progress["folds_total"] = len(expected) if expected is not None else None
             progress["current_fold"] = state.fold
         else:
             progress["phase"] = "tuning"
