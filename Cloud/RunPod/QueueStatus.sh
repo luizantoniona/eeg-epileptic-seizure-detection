@@ -22,7 +22,7 @@ nvidia-smi --query-gpu=name,utilization.gpu,memory.used,memory.total --format=cs
 free -g | head -2
 df -h /workspace | tail -1
 
-LOG=$(python -c "from Queue.Queue import Queue; item = Queue.running(); print(item.log if item and item.log else '')")
+LOG=$(python -c "from Engine.Queue.Queue import Queue; item = Queue.running(); print(item.log if item and item.log else '')")
 if [ -n "$LOG" ] && [ -f "$LOG" ]; then
     echo "== $LOG"
 

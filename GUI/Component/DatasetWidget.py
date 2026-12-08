@@ -1,10 +1,10 @@
 from PyQt5.QtCore import pyqtSignal
 from PyQt5.QtWidgets import QHBoxLayout
 
-import Database.DatabaseConfiguration as DatabaseConfiguration
-import Dataset.DatasetConfigure as DatasetConfigure
-from Database.DatabaseSummary import DatabaseSummary
-from Dataset.DatasetTypeEnum import DatasetTypeEnum
+import Engine.Database.DatabaseConfiguration as DatabaseConfiguration
+import Engine.Dataset.DatasetConfigure as DatasetConfigure
+from Engine.Database.DatabaseSummary import DatabaseSummary
+from Engine.Dataset.DatasetTypeEnum import DatasetTypeEnum
 from GUI.Component.ActionButton import ActionButton
 from GUI.Component.FieldWidget import FieldWidget
 from GUI.Component.StatusBadge import StatusBadge

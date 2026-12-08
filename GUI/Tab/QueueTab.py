@@ -15,9 +15,9 @@ from GUI.Component.StatusBadge import StatusBadge
 from GUI.Component.WindowSizeWidget import WindowSizeWidget
 from GUI.Style.Theme import Theme
 from GUI.Thread.TaskThread import TaskThread
-from Queue.Queue import Queue
-from Queue.QueueItem import RUNNABLE
-from Queue.QueueRunner import QueueRunner
+from Engine.Queue.Queue import Queue
+from Engine.Queue.QueueItem import RUNNABLE
+from Engine.Queue.QueueRunner import QueueRunner
 
 COLUMNS = ["ID", "Representation", "Window", "Models", "Status", "Added", "Started", "Finished"]
 STATUS_COLUMN = 4

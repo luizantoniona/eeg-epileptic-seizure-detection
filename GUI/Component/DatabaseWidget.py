@@ -1,7 +1,7 @@
 from PyQt5.QtCore import pyqtSignal
 from PyQt5.QtWidgets import QHBoxLayout
 
-import Database.DatabaseConfiguration as DatabaseConfiguration
+import Engine.Database.DatabaseConfiguration as DatabaseConfiguration
 from GUI.Component.ActionButton import ActionButton
 from GUI.Component.FieldWidget import FieldWidget
 from GUI.Component.StatusBadge import StatusBadge

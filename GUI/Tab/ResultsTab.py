@@ -8,7 +8,7 @@ from PyQt5.QtWidgets import QSplitter
 from PyQt5.QtWidgets import QVBoxLayout
 from PyQt5.QtWidgets import QWidget
 
-import Utils.Commons as cm
+import Engine.Utils.Commons as cm
 from GUI.Component.ActionButton import ActionButton
 from GUI.Component.DataTable import DataTable
 from GUI.Component.MetricCard import MetricCard
@@ -16,7 +16,7 @@ from GUI.Component.Section import Section
 from GUI.Component.TuningPanel import TuningPanel
 from GUI.Style.Theme import Theme
 from GUI.Thread.TaskThread import TaskThread
-from Report.ResultsSummary import ResultsSummary
+from Engine.Report.ResultsSummary import ResultsSummary
 
 DATABASE = "data/eeg_data.db"
 
@@ -325,7 +325,7 @@ class ResultsTab(QWidget):
         """
         Rebuild the metrics table from the saved predictions in a background thread.
         """
-        from Report.MetricsCollector import MetricsCollector
+        from Engine.Report.MetricsCollector import MetricsCollector
 
         self.task = TaskThread(lambda: f"{MetricsCollector.collect()} folds written to metrics_patient_info")
         self.task.done.connect(self.on_collect_done)

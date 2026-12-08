@@ -1,7 +1,7 @@
 import argparse
 import gc
 
-import Utils.Commons as cm
+import Engine.Utils.Commons as cm
 
 
 class TrainCommand:
@@ -35,8 +35,8 @@ class TrainCommand:
         """
         Resolve the selected configurations and train them.
         """
-        from IA.NeuralNetworkTypeEnum import neural_network_enum_by_name
-        from Object.Signal.SignalTypeEnum import signal_enum_by_name
+        from Engine.IA.NeuralNetworkTypeEnum import neural_network_enum_by_name
+        from Engine.Object.Signal.SignalTypeEnum import signal_enum_by_name
 
         domains = [signal_enum_by_name(name) for name in args.domains] if args.domains else cm.signals()
         windows = args.windows or cm.windows()
@@ -50,9 +50,9 @@ class TrainCommand:
         Train every (representation, window, model). Preprocessing does not depend on the architecture, so it is
         computed once per (representation, window) and reused for every model.
         """
-        from Preprocessor.Preprocessor import Preprocessor
-        from Preprocessor.Transposer.Transposer import Transposer
-        from Trainer.Trainer import Trainer
+        from Engine.Preprocessor.Preprocessor import Preprocessor
+        from Engine.Preprocessor.Transposer.Transposer import Transposer
+        from Engine.Trainer.Trainer import Trainer
 
         dataset = cm.datasets()
 

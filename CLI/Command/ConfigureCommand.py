@@ -21,9 +21,9 @@ class ConfigureCommand:
         """
         Create the database tables and download/register the dataset, when not done yet.
         """
-        import Database.DatabaseConfiguration as DBConfig
-        import Dataset.DatasetConfigure as DTConfig
-        from Dataset.DatasetTypeEnum import dataset_enum_by_name
+        import Engine.Database.DatabaseConfiguration as DBConfig
+        import Engine.Dataset.DatasetConfigure as DTConfig
+        from Engine.Dataset.DatasetTypeEnum import dataset_enum_by_name
 
         if not DBConfig.is_configured():
             DBConfig.configure()

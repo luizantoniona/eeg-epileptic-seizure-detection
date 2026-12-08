@@ -2,7 +2,7 @@ from PyQt5.QtCore import pyqtSignal
 from PyQt5.QtWidgets import QCheckBox
 from PyQt5.QtWidgets import QHBoxLayout
 
-import Utils.Commons as cm
+import Engine.Utils.Commons as cm
 from GUI.Component.FieldWidget import FieldWidget
 
 

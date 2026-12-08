@@ -1,7 +1,7 @@
 from PyQt5.QtCore import pyqtSignal
 from PyQt5.QtWidgets import QComboBox
 
-import Utils.Commons as cm
+import Engine.Utils.Commons as cm
 from GUI.Component.FieldWidget import FieldWidget
 
 

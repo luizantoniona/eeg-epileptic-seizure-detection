@@ -32,7 +32,7 @@ set -u
 for DOMAIN in "${DOMAINS[@]}"; do
     for WINDOW in "${WINDOWS[@]}"; do
         for MODEL in "${MODELS[@]}"; do
-            if python -c "import sys; from Queue.Queue import Queue; sys.exit(0 if any(i.domain == '$DOMAIN' and i.window == $WINDOW and '$MODEL' in i.models for i in Queue.load()) else 1)"; then
+            if python -c "import sys; from Engine.Queue.Queue import Queue; sys.exit(0 if any(i.domain == '$DOMAIN' and i.window == $WINDOW and '$MODEL' in i.models for i in Queue.load()) else 1)"; then
                 echo "already in the queue: $DOMAIN ${WINDOW}s $MODEL"
             else
                 python cli.py queue add "$DOMAIN" "$WINDOW" --models "$MODEL" --no-start

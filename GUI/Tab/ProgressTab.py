@@ -14,10 +14,10 @@ from GUI.Component.Section import Section
 from GUI.Component.StatusBadge import StatusBadge
 from GUI.Style.Theme import Theme
 from GUI.Thread.TaskThread import TaskThread
-from Queue.Process import Process
-from Queue.Progress import Progress
-from Queue.Queue import Queue
-from Queue.QueueRunner import QueueRunner
+from Engine.Queue.Process import Process
+from Engine.Queue.Progress import Progress
+from Engine.Queue.Queue import Queue
+from Engine.Queue.QueueRunner import QueueRunner
 
 LOG_LINES = 100
 

@@ -1,7 +1,7 @@
 from PyQt5.QtCore import QThread
 
-import Dataset.DatasetConfigure as DatasetConfigure
-from Dataset.DatasetTypeEnum import dataset_enum_by_name
+import Engine.Dataset.DatasetConfigure as DatasetConfigure
+from Engine.Dataset.DatasetTypeEnum import dataset_enum_by_name
 
 
 class DatasetConfigurationThread(QThread):

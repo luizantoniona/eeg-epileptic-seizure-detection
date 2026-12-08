@@ -1,8 +1,8 @@
 import argparse
 
-from Queue.Process import Process
-from Queue.Queue import Queue
-from Queue.QueueRunner import QueueRunner
+from Engine.Queue.Process import Process
+from Engine.Queue.Queue import Queue
+from Engine.Queue.QueueRunner import QueueRunner
 
 DESCRIPTION = """Experiment queue (data/Queue/queue.json): items run in order, one training process at a time.
 

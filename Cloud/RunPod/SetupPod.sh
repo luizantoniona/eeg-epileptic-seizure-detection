@@ -54,7 +54,7 @@ echo "== dataset"
 
 # configure skips the registration once the database has enough files, so a file whose download failed in an earlier
 # run stays out of the database even after its EDF is downloaded. Download and register whatever is missing.
-"$VENV/bin/python" -u -c "import Dataset.CHBMIT.ConfigureCHBMIT as C; C.download_and_process()" | grep -E "DOWNLOADED|INSERTING|FAILED|NOT POSSIBLE" || true
+"$VENV/bin/python" -u -c "import Engine.Dataset.CHBMIT.ConfigureCHBMIT as C; C.download_and_process()" | grep -E "DOWNLOADED|INSERTING|FAILED|NOT POSSIBLE" || true
 echo "patient folders: $(ls data/CHBMIT | wc -l) ($(du -shL data/CHBMIT | cut -f1))"
 
 # The same 131 seizure files as the other machines (a failed download leaves a file out of the database).

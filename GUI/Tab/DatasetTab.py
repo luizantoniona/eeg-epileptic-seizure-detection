@@ -4,7 +4,7 @@ from PyQt5.QtWidgets import QHBoxLayout
 from PyQt5.QtWidgets import QVBoxLayout
 from PyQt5.QtWidgets import QWidget
 
-from Dataset.DatasetTypeEnum import DatasetTypeEnum
+from Engine.Dataset.DatasetTypeEnum import DatasetTypeEnum
 from GUI.Component.DatabaseWidget import DatabaseWidget
 from GUI.Component.DatasetWidget import DatasetWidget
 from GUI.Component.InfoPanelWidget import InfoPanelWidget
