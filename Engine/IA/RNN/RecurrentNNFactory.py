@@ -5,7 +5,7 @@ Module: RecurrentNNFactory
 from Engine.IA.RNN.RNNBase import RNNBase
 from Engine.IA.RNN.RNNDWT import RNNDWT
 from Engine.IA.RNN.RNNPSD import RNNPSD
-from Engine.IA.RNN.RNNSpectogram import RNNSpectrogram
+from Engine.IA.RNN.RNNSpectrogram import RNNSpectrogram
 from Engine.IA.RNN.RNNTime import RNNTime
 from Engine.Object.Signal.SignalTypeEnum import SignalTypeEnum
 

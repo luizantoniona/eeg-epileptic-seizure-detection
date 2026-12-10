@@ -5,7 +5,7 @@ Module: ConvolutionalRecurrentNNFactory
 from Engine.IA.CRNN.CRNNBase import CRNNBase
 from Engine.IA.CRNN.CRNNDWT import CRNNDWT
 from Engine.IA.CRNN.CRNNPSD import CRNNPSD
-from Engine.IA.CRNN.CRNNSpectogram import CRNNSpectrogram
+from Engine.IA.CRNN.CRNNSpectrogram import CRNNSpectrogram
 from Engine.IA.CRNN.CRNNTime import CRNNTime
 from Engine.Object.Signal.SignalTypeEnum import SignalTypeEnum
 
