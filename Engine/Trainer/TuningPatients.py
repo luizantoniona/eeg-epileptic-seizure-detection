@@ -13,8 +13,11 @@ The result is saved with the contrasts in data/Cache/{dataset}/tuning_patients.j
 
 import json
 import os
+
 import numpy as np
+
 import Engine.Dataset.Dataset as Dataset
+import Engine.Utils.Paths as Paths
 from Engine.Dataset.DatasetTypeEnum import DatasetTypeEnum
 from Engine.Preprocessor.Loader.Loader import Loader
 from Engine.Preprocessor.Segmenter.Segmenter import Segmenter
@@ -27,7 +30,7 @@ RANDOM_SEED = 42
 
 
 def tuning_patients(dataset_type: DatasetTypeEnum) -> list[str]:
-    path = f"data/Cache/{dataset_type.name}/tuning_patients.json"
+    path = Paths.tuning_patients_file(dataset_type.name)
 
     if os.path.exists(path):
         with open(path) as f:
@@ -65,7 +68,7 @@ def evaluation_patients(dataset_name: str) -> list[str] | None:
     Subjects left for the leave-one-patient-out evaluation (every subject of tuning_patients.json except the tuning
     patients), or None while that file does not exist (it is only read here, never computed).
     """
-    path = f"data/Cache/{dataset_name}/tuning_patients.json"
+    path = Paths.tuning_patients_file(dataset_name)
     if not os.path.exists(path):
         return None
 

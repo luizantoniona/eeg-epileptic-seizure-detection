@@ -2,6 +2,7 @@ import mne
 import numpy as np
 
 import Engine.Dataset.Dataset as Dataset
+import Engine.Utils.Paths as Paths
 import Engine.Object.Signal.SignalFactory as SignalFactory
 from Engine.Object.Signal.Signal import Signal
 from Engine.Object.Signal.SignalTypeEnum import SignalTypeEnum
@@ -47,7 +48,7 @@ class Summary:
         """
         Return the full path of the data file.
         """
-        return "./data/" + self.dataset_name + "/" + self.record_name + "/" + self.file_name
+        return f"{Paths.dataset_dir(self.dataset_name)}/{self.record_name}/{self.file_name}"
 
     def get_nr_occurrence(self):
         """

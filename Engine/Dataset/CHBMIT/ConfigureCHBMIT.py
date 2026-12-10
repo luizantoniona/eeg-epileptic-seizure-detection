@@ -5,6 +5,7 @@ from urllib.request import urlretrieve
 
 from wfdb import io
 
+import Engine.Utils.Paths as Paths
 from Engine.Database.DatabaseSummary import DatabaseSummary
 
 # Versioned PhysioNet URL (CHB-MIT Scalp EEG Database v1.0.0), for reproducibility.
@@ -39,7 +40,7 @@ def get_summary(part_code):
     Download the chbXX-summary.txt of a record, if not present yet.
     """
     url = BASE_URL + part_code + "/" + part_code + "-summary.txt"
-    directory = "./data/CHBMIT/" + part_code + "/"
+    directory = f"{Paths.dataset_dir('CHBMIT')}/{part_code}/"
     filename = part_code + "-summary.txt"
 
     fullpath = os.path.join(directory, filename)
@@ -55,7 +56,7 @@ def get_edf_by_record(record, file):
     Download one EDF file of a record, if not present yet.
     """
     url = BASE_URL + record + "/" + file
-    directory = "./data/CHBMIT/" + record + "/"
+    directory = f"{Paths.dataset_dir('CHBMIT')}/{record}/"
     filename = file
 
     fullpath = os.path.join(directory, filename)
@@ -75,7 +76,7 @@ def get_summary_info(record):
     """
     Lines of the chbXX-summary.txt of a record.
     """
-    directory = "./data/CHBMIT/" + record + "/"
+    directory = f"{Paths.dataset_dir('CHBMIT')}/{record}/"
     filename = record + "-summary.txt"
     fullpath = os.path.join(directory, filename)
 
@@ -134,7 +135,7 @@ def summary_info(content, record_name):
 
         else:
             if file_name != "" and int(nr_seizures) > 0:
-                directory = "data/CHBMIT/" + record_name + "/"
+                directory = f"{Paths.dataset_dir('CHBMIT')}/{record_name}/"
                 fullpath = os.path.join(directory, file_name)
 
                 get_edf_by_record(record_name, file_name)

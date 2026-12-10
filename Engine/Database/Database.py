@@ -1,6 +1,8 @@
 import os
 import sqlite3
 
+import Engine.Utils.Paths as Paths
+
 
 class Database:
     """
@@ -16,8 +18,8 @@ class Database:
         """
         Establish a connection to the SQLite database.
         """
-        os.makedirs("data", exist_ok=True)
-        return sqlite3.connect("data/" + self.name() + ".db")
+        os.makedirs(Paths.DATA, exist_ok=True)
+        return sqlite3.connect(f"{Paths.DATA}/{self.name()}.db")
 
     def execute_from_file(self, filename):
         """

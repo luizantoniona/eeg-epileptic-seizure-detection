@@ -9,6 +9,7 @@ from PyQt5.QtWidgets import QVBoxLayout
 from PyQt5.QtWidgets import QWidget
 
 import Engine.Utils.Commons as cm
+import Engine.Utils.Paths as Paths
 from GUI.Component.ActionButton import ActionButton
 from GUI.Component.DataTable import DataTable
 from GUI.Component.MetricCard import MetricCard
@@ -18,7 +19,7 @@ from GUI.Style.Theme import Theme
 from GUI.Thread.TaskThread import TaskThread
 from Engine.Report.ResultsSummary import ResultsSummary
 
-DATABASE = "data/eeg_data.db"
+DATABASE = Paths.DATABASE
 
 CONFIGURATION_COLUMNS = ["Window", "Representation", "Model", "Folds", "Accuracy (%)", "Precision (%)", "Sensitivity (%)", "Specificity (%)", "F1 (%)", "AUC", "Tuning", "Fold (mean)", "Total", "Machine", "Environment"]
 PATIENT_COLUMNS = ["Patient", "Segments", "TP", "TN", "FP", "FN", "Accuracy (%)", "Precision (%)", "Sensitivity (%)", "Specificity (%)", "F1 (%)", "AUC", "Epochs", "Training", "GPU peak (MB)", "Machine", "Environment"]

@@ -5,10 +5,11 @@ from contextlib import contextmanager
 from datetime import datetime
 
 import Engine.Utils.Commons as cm
+import Engine.Utils.Paths as Paths
 from Engine.Queue.QueueItem import RUNNABLE
 from Engine.Queue.QueueItem import QueueItem
 
-QUEUE_DIR = "data/Queue"
+QUEUE_DIR = Paths.QUEUE
 QUEUE_FILE = f"{QUEUE_DIR}/queue.json"
 QUEUE_LOCK = f"{QUEUE_DIR}/queue.lock"
 

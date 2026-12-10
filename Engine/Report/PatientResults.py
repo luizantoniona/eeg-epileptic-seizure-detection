@@ -3,6 +3,7 @@ from functools import cache
 import pandas as pd
 
 import Engine.Utils.Commons as cm
+import Engine.Utils.Paths as Paths
 from Engine.Report.ResultsSummary import METRICS
 from Engine.Report.ResultsSummary import ResultsSummary
 
@@ -41,7 +42,7 @@ class PatientResults:
         Content of tuning_patients.json: tuning patients, rule, threshold, atypical subjects, seizure contrast and total
         seizure duration of every subject.
         """
-        selection = ResultsSummary.read_json(f"data/Cache/{cm.datasets().name}/tuning_patients.json")
+        selection = ResultsSummary.read_json(Paths.tuning_patients_file(cm.datasets().name))
         if selection is None:
             raise FileNotFoundError("tuning_patients.json not found: run the training (or the tuning) first")
 

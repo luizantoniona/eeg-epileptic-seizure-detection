@@ -11,9 +11,10 @@ import mne
 import numpy as np
 from scipy.signal import resample_poly
 
+import Engine.Utils.Paths as Paths
 from Engine.Dataset.CHBMIT.DatasetCHBMIT import CHANNELS
 
-DATA_DIR = "./data/Siena"
+DATA_DIR = Paths.dataset_dir("Siena")
 
 # Recordings are resampled from 512 Hz to the CHB-MIT rate.
 SAMPLING_RATE = 256

@@ -4,13 +4,14 @@ import shutil
 import pandas as pd
 
 import Engine.Utils.Commons as cm
+import Engine.Utils.Paths as Paths
 from Engine.Report.PatientResults import PatientResults
 from Engine.Report.ResultsSummary import METRICS
 from Engine.Report.ResultsSummary import ResultsSummary
 from Engine.Report.Statistics.FriedmanNemenyi import FACTORS
 from Engine.Report.Statistics.FriedmanNemenyi import FriedmanNemenyi
 
-OUTPUT = "data/Report"
+OUTPUT = Paths.REPORT
 STATISTICS_METRICS = ["accuracy", "auc"]
 KEYS = ["architecture", "representation", "window"]
 

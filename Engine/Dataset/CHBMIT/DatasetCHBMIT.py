@@ -6,9 +6,12 @@ import functools
 import glob
 import os
 import re
+
 import mne
 
-DATA_DIR = "./data/CHBMIT"
+import Engine.Utils.Paths as Paths
+
+DATA_DIR = Paths.dataset_dir("CHBMIT")
 
 # Case chb21 was recorded from the same subject as chb01 (1.5 years later).
 SAME_SUBJECT_RECORDS = {"chb21": "chb01"}

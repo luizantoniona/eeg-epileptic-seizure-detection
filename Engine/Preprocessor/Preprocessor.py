@@ -5,6 +5,7 @@ import mne
 import numpy as np
 
 import Engine.Dataset.Dataset as Dataset
+import Engine.Utils.Paths as Paths
 from Engine.Dataset.DatasetTypeEnum import DatasetTypeEnum
 from Engine.IA.NeuralNetworkTypeEnum import NeuralNetworkTypeEnum
 from Engine.Object.Signal.SignalTypeEnum import SignalTypeEnum
@@ -14,7 +15,7 @@ from Engine.Preprocessor.Loader.Loader import Loader
 from Engine.Preprocessor.Normalizer.Normalizer import Normalizer
 from Engine.Preprocessor.Transposer.Transposer import Transposer
 
-CACHE_DIR = "data/Cache"
+CACHE_DIR = Paths.CACHE
 
 NORMALIZATION = "robust_per_recording"
 NORMALIZATIONS = {

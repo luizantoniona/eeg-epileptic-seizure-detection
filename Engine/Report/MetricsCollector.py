@@ -3,7 +3,9 @@ import os
 
 import numpy as np
 
-PREDICTIONS = "data/Predictions"
+import Engine.Utils.Paths as Paths
+
+PREDICTIONS = Paths.PREDICTIONS
 
 
 class MetricsCollector:
