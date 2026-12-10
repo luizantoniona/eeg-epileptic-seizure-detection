@@ -102,7 +102,7 @@ cd eeg-epileptic-seizure-detection
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 ```
-**In every new terminal**, go to the repository folder and activate the virtual environment before running `cli.py` or `main.py`:
+**In every new terminal**, go to the repository folder and activate the virtual environment before running `cli.py` or `gui.py`:
 ```
 cd eeg-epileptic-seizure-detection && source venv/bin/activate
 ```
@@ -227,13 +227,13 @@ The application follows a light or dark theme (switch in the footer) and reads t
 
 Training always runs in the queue's background process, so closing the application does not stop it. To run (from the repository root):
 ```
-python3 main.py
+python3 gui.py
 ```
 On Ubuntu without a desktop environment (e.g. WSL), Qt needs these X11 libraries:
 ```
 sudo apt install -y libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0
 ```
-Alternatively, without installing them, use Wayland: `QT_QPA_PLATFORM=wayland python3 main.py`.
+Alternatively, without installing them, use Wayland: `QT_QPA_PLATFORM=wayland python3 gui.py`.
 
 ## Methodology
 
