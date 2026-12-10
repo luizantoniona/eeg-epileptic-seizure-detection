@@ -82,7 +82,8 @@ class ResultsTab(QWidget):
     """
     Results of the finished folds: overview cards, one row per configuration (mean ± standard deviation across test
     patients, tuning and training times), and the metrics of each test patient and the selected hyperparameters of the
-    selected configuration. "Collect" rebuilds the metrics table from the saved predictions (same as `cli.py collect`).
+    selected configuration. "Collect" rebuilds the metrics table from the saved predictions (same as `cli.py collect`)
+    and "Report" writes the results as CSV files (same as `cli.py report`).
     The tables are reloaded only when the database changes, so the selection and scroll are kept. Incomplete
     configurations are shown in gray; mean ± std cells take the color of the mean.
     """
@@ -106,6 +107,7 @@ class ResultsTab(QWidget):
             cards.addWidget(card, 1)
 
         self.collect_button = ActionButton("Collect", "primary", tooltip="Rebuild the per-patient metrics table from data/Predictions (cli.py collect)", on_click=self.on_collect)
+        self.report_button = ActionButton("Report", tooltip="Write the results as CSV files in data/Report (cli.py report)", on_click=self.on_report)
         self.reload_button = ActionButton("Reload", on_click=self.load)
         self.complete_only = QCheckBox("Only complete configurations")
         self.complete_only.stateChanged.connect(self.fill)
@@ -121,6 +123,7 @@ class ResultsTab(QWidget):
         toolbar.addWidget(self.color_metrics)
         toolbar.addWidget(self.complete_only)
         toolbar.addWidget(self.reload_button)
+        toolbar.addWidget(self.report_button)
         toolbar.addWidget(self.collect_button)
 
         self.configuration_table = DataTable(CONFIGURATION_COLUMNS, left_columns=(1, 2, 13, 14))
@@ -340,3 +343,23 @@ class ResultsTab(QWidget):
         self.collect_button.setEnabled(True)
         self.load()
         self.message_label.setText(f"{message} | {self.message_label.text()}")
+
+    def on_report(self):
+        """
+        Write the CSV report in a background thread.
+        """
+        from Engine.Report.Report import OUTPUT
+        from Engine.Report.Report import Report
+
+        self.task = TaskThread(lambda: f"{len(Report.run())} files written to {OUTPUT}/{cm.datasets().name}")
+        self.task.done.connect(self.on_report_done)
+        self.report_button.setEnabled(False)
+        self.message_label.setText("writing the report...")
+        self.task.start()
+
+    def on_report_done(self, message: str):
+        """
+        Show where the report was written.
+        """
+        self.report_button.setEnabled(True)
+        self.message_label.setText(message)

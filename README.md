@@ -91,6 +91,7 @@ All tasks run through a single entry point, `python3 cli.py <command>` (`python3
 | `queue` | Experiment queue: configurations run one at a time in a background process (`add`, `list`, `remove`, `up`, `down`, `start`, `stop`, `skip`). |
 | `status` | Queue runner, training in progress (model, tuning trial or test fold, epoch), errors, pending and finished items. |
 | `collect` | Rebuilds the per-patient metrics table from the saved predictions, merging results produced on different machines. |
+| `report` | Results of the finished configurations as CSV files (`data/Report/{dataset}/`). |
 
 ## Running the Experiments
 
@@ -145,6 +146,17 @@ The queue state is kept in `data/Queue/` and its events in `data/logs/queue.log`
 python3 cli.py collect
 ```
    `collect` reads every `data/Predictions/{dataset}/{representation}/{model}/{window}/{patient}.npz` and writes one row per fold (`INSERT OR REPLACE`, keyed by dataset, model, representation, window and patient), so it can be run any number of times. It does not delete rows: a fold whose `.npz` was removed keeps its row until the table is cleared. Metrics are always recomputed from the predictions, so results from any machine are computed the same way.
+
+   Then write the results as CSV files (also the "Report" button of the GUI's Results tab; the folder is rebuilt on every run):
+```
+python3 cli.py report
+```
+   - `results/folds.csv`: one row per configuration and test patient (metrics, confusion matrix, epochs, training time, GPU peak memory, machine);
+   - `results/configurations.csv`: mean and standard deviation of each metric across the test patients, folds and times of each configuration;
+   - `results/patients.csv`: each test patient over the complete configurations (mean, minimum and maximum accuracy, mean of the other metrics, configurations with an AUC below 0.5);
+   - `hyperparameters.csv`: hyperparameters selected by the tuning and tuning time of each configuration;
+   - `statistics/`: Friedman test of each factor (window, representation, architecture) with the other two fixed, paired by test patient, with Holm's correction across the tests of the factor, and of all complete configurations together (`friedman.csv`); Nemenyi p-value of every pair (`nemenyi.csv`); mean and mean rank of every level (`ranks.csv`);
+   - `tuning_patients.csv`: seizure contrast, seizure duration and role (tuning or evaluation) of every subject.
 
 The tuning patients and the training/validation split of each fold are deterministic, so the folds of one configuration can be split across machines (sharing the same `best_hyperparameters.json`, e.g. after `train --tune-only` on one machine) and still use the same data splits.
 
