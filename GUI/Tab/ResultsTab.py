@@ -329,7 +329,7 @@ class ResultsTab(QWidget):
         """
         Rebuild the metrics table from the saved predictions in a background thread.
         """
-        from Engine.Report.MetricsCollector import MetricsCollector
+        from Engine.Metric.MetricsCollector import MetricsCollector
 
         self.task = TaskThread(lambda: f"{MetricsCollector.collect()} folds written to metrics_patient_info")
         self.task.done.connect(self.on_collect_done)

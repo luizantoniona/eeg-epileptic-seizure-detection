@@ -1,6 +1,6 @@
 import argparse
 
-from Engine.Report.MetricsCollector import MetricsCollector
+from Engine.Metric.MetricsCollector import MetricsCollector
 
 
 class CollectCommand:
