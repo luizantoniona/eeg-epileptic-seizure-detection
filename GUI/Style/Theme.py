@@ -83,6 +83,8 @@ QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid $muted; bord
 QCheckBox::indicator:hover { border-color: $accent; }
 QCheckBox::indicator:checked { background: $accent; border-color: $accent; image: url($check); }
 QCheckBox::indicator:disabled { background: $alt; border-color: $border; }
+QListWidget::indicator { width: 14px; height: 14px; border: 1px solid $muted; border-radius: 4px; background: $surface; }
+QListWidget::indicator:checked { background: $accent; border-color: $accent; image: url($check); }
 
 QGroupBox { background: $surface; border: 1px solid $border; border-radius: 8px; margin-top: 16px; padding: 14px 10px 10px 10px; }
 QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 4px; color: $muted; }
