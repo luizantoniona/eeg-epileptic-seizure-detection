@@ -94,6 +94,9 @@ QPushButton:hover { background: $info_bg; }
 QPushButton:pressed { background: $selection; }
 QPushButton[variant="danger"] { color: $danger; border-color: $danger; }
 QPushButton[variant="danger"]:hover, QPushButton[variant="danger"]:pressed { background: $danger_bg; }
+QToolButton { background: transparent; border: none; border-radius: 4px; padding: 3px; }
+QToolButton:hover { background: $info_bg; }
+QToolButton:pressed, QToolButton:checked { background: $selection; }
 QPushButton[variant="flat"] { border: none; color: $muted; padding: 4px 8px; font-weight: normal; }
 QPushButton[variant="flat"]:hover { color: $text; background: transparent; }
 QPushButton:disabled, QPushButton[variant="primary"]:disabled, QPushButton[variant="danger"]:disabled { color: $muted; background: $muted_bg; border: 1px solid $muted_bg; }
@@ -101,6 +104,8 @@ QPushButton:disabled, QPushButton[variant="primary"]:disabled, QPushButton[varia
 QComboBox { background: $surface; border: 1px solid $border; border-radius: 6px; padding: 6px 28px 6px 10px; }
 QComboBox:hover, QComboBox:focus { border-color: $accent; }
 QComboBox:disabled { color: $muted; background: $alt; }
+QAbstractSpinBox { background: $surface; border: 1px solid $border; border-radius: 6px; padding: 5px 8px; }
+QAbstractSpinBox:hover, QAbstractSpinBox:focus { border-color: $accent; }
 QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: center right; width: 26px; border: none; }
 QComboBox::down-arrow { image: url($chevron); width: 12px; height: 12px; }
 QComboBox QAbstractItemView { background: $surface; border: 1px solid $border; padding: 4px; outline: 0; selection-background-color: $selection; selection-color: $selection_text; }

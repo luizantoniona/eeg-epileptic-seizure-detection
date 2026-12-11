@@ -1,6 +1,7 @@
 import os
 
 from PyQt5.QtCore import Qt
+from PyQt5.QtWidgets import QAbstractSpinBox
 from PyQt5.QtWidgets import QCheckBox
 from PyQt5.QtWidgets import QComboBox
 from PyQt5.QtWidgets import QDoubleSpinBox
@@ -15,6 +16,7 @@ from PyQt5.QtWidgets import QWidget
 import Engine.Utils.Commons as cm
 import Engine.Utils.Paths as Paths
 from Engine.Dataset.DatasetTypeEnum import DatasetTypeEnum
+from Engine.Predictor.AlarmEvaluator import REVIEW_MARGIN_SECONDS
 from GUI.Component.ActionButton import ActionButton
 from GUI.Component.MetricCard import MetricCard
 from GUI.Component.ProbabilityPlot import ProbabilityPlot
@@ -24,6 +26,7 @@ from GUI.Thread.TaskThread import TaskThread
 
 MARGIN_SECONDS = 600
 THRESHOLD = 0.5
+PLOT_TITLE = "Seizure probability (seizures shaded, alarms in the top band)"
 
 
 class PredictionsTab(QWidget):
@@ -32,7 +35,8 @@ class PredictionsTab(QWidget):
     recording, one or more trained configurations (more than one = ensemble, mean probability of windows ending at
     the same second), the threshold and the smoothing rule (alarm when k of the last n windows are positive). The
     plot shows the probability over time, the annotated seizures and the alarms; the cards show the detected seizures,
-    the median latency and the false alarms per hour. Predictions are saved in data/Continuous/ and reused, so the
+    the median latency, the false alarms per hour and the time to review (alarms with their context, the part of the
+    recording an expert would read). Predictions are saved in data/Continuous/ and reused, so the
     threshold and the smoothing can be changed without predicting again.
     """
 
@@ -65,6 +69,8 @@ class PredictionsTab(QWidget):
         # n is never below k: raising k raises n
         self.k_spin.valueChanged.connect(self.n_spin.setMinimum)
         for spin in (self.threshold_spin, self.k_spin, self.n_spin):
+            spin.setButtonSymbols(QAbstractSpinBox.NoButtons)
+            spin.setToolTip("Type a value, or use the arrow keys or the mouse wheel")
             spin.valueChanged.connect(self.show_alarms)
 
         rule = QHBoxLayout()
@@ -93,18 +99,20 @@ class PredictionsTab(QWidget):
         self.seizures_card = MetricCard("Detected seizures")
         self.latency_card = MetricCard("Median latency")
         self.alarms_card = MetricCard("False alarms per hour")
-        self.models_card = MetricCard("Models")
+        self.review_card = MetricCard("Time to review")
+        self.review_card.setToolTip(f"Time an expert would read if only the alarms were inspected, with {REVIEW_MARGIN_SECONDS} s of context before and after each alarm window")
 
         cards = QHBoxLayout()
         cards.setSpacing(12)
-        for card in (self.seizures_card, self.latency_card, self.alarms_card, self.models_card):
+        for card in (self.seizures_card, self.latency_card, self.alarms_card, self.review_card):
             cards.addWidget(card, 1)
 
         self.plot = ProbabilityPlot()
+        self.plot_box = Section(PLOT_TITLE).add(self.plot)
         right = QVBoxLayout()
         right.setSpacing(12)
         right.addLayout(cards)
-        right.addWidget(Section("Seizure probability (seizures shaded, alarms in the top band)").add(self.plot), 1)
+        right.addWidget(self.plot_box, 1)
 
         layout = QHBoxLayout()
         layout.setContentsMargins(12, 12, 12, 12)
@@ -236,7 +244,8 @@ class PredictionsTab(QWidget):
         self.seizures_card.set_value(f"{result['detected']} / {result['seizures']}", f"latencies: {latencies}" if latencies else "")
         self.latency_card.set_value("-" if total["latency_median"] is None else f"{total['latency_median']:.0f} s", "end of the first alarm window − onset")
         self.alarms_card.set_value(self.rate(total["false_alarms_per_hour"]), f"near the seizures {self.rate(total['false_alarms_per_hour_near'])} · far {self.rate(total['false_alarms_per_hour_far'])}")
-        self.models_card.set_value(self.prediction.file_name, self.models_text)
+        self.review_card.set_value(f"{100 * total['fraction_to_review']:.0f} %", f"{60 * total['hours_to_review']:.1f} of {60 * total['hours']:.1f} min (alarms ± {REVIEW_MARGIN_SECONDS} s)")
+        self.plot_box.setTitle(f"{PLOT_TITLE}: {self.prediction.file_name}, {self.models_text}")
 
     @staticmethod
     def rate(value) -> str:

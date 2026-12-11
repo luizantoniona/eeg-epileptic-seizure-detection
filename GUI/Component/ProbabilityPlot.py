@@ -35,12 +35,10 @@ class ProbabilityPlot(QWidget):
     def color_toolbar(self):
         """
         Give the toolbar the theme's background and text colors: Matplotlib draws light icons when the toolbar's
-        background is dark and dark icons otherwise.
+        background is dark and dark icons otherwise. Set as a style sheet, since the application's style sheet
+        (transparent backgrounds) replaces a palette set directly.
         """
-        palette = self.toolbar.palette()
-        palette.setColor(self.toolbar.backgroundRole(), Theme.color("surface"))
-        palette.setColor(self.toolbar.foregroundRole(), Theme.color("text"))
-        self.toolbar.setPalette(palette)
+        self.toolbar.setStyleSheet(f"QToolBar {{ background: {Theme.color('surface').name()}; color: {Theme.color('text').name()}; border: none; }}")
         self.toolbar.update()
 
     def plot(self, ends: np.ndarray | None, probability: np.ndarray | None = None, alarm: np.ndarray | None = None, seizures: list | None = None, threshold: float = 0.5):

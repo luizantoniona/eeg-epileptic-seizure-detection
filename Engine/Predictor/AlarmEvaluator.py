@@ -5,6 +5,7 @@ from Engine.Predictor.Prediction import Prediction
 
 THRESHOLD = 0.5
 NEAR_SECONDS = 600
+REVIEW_MARGIN_SECONDS = 30
 
 
 class AlarmEvaluator:
@@ -16,7 +17,9 @@ class AlarmEvaluator:
     - a seizure is detected when a seizure-related decision raises an alarm; latency = t of the first such alarm
       minus the seizure onset;
     - a false alarm is a run of consecutive alarms with no seizure-related decision, counted near the seizures
-      (run starting within NEAR_SECONDS of one) or far from them, per hour of the non-seizure decisions of each part.
+      (run starting within NEAR_SECONDS of one) or far from them, per hour of the non-seizure decisions of each part;
+    - the time to review is the part of the predicted time an expert would read if only the alarms were inspected:
+      the data of every alarm window plus REVIEW_MARGIN_SECONDS of context before and after it.
     """
 
     @staticmethod
@@ -62,8 +65,12 @@ class AlarmEvaluator:
                 else:
                     false_far += 1
 
+        reviewed = AlarmEvaluator.reviewed(prediction, alarm)
+
         return {
             "file": summary.file_name,
+            "hours": len(ends) / 3600,
+            "hours_to_review": float(np.sum(reviewed)) / 3600,
             "seizures": len(summary.start_occurrence),
             "detected": len(latencies),
             "latencies": latencies,
@@ -74,10 +81,29 @@ class AlarmEvaluator:
         }
 
     @staticmethod
+    def reviewed(prediction: Prediction, alarm: np.ndarray, margin: int = REVIEW_MARGIN_SECONDS) -> np.ndarray:
+        """
+        Seconds an expert would read (one per window end): those within the data of an alarm window
+        [t - window_length, t] widened by margin seconds on both sides.
+        """
+        alarm_ends = prediction.ends[alarm]
+        if not len(alarm_ends):
+            return np.zeros(len(prediction.ends), dtype=bool)
+
+        # Second s is read when some alarm end a satisfies s - margin <= a < s + window_length + margin
+        index = np.searchsorted(alarm_ends, prediction.ends - margin)
+        found = index < len(alarm_ends)
+        nearest = alarm_ends[np.minimum(index, len(alarm_ends) - 1)]
+
+        return found & (nearest < prediction.ends + prediction.window_length + margin)
+
+    @staticmethod
     def summarize(results: list[dict]) -> dict:
         """
-        Totals of several recordings: detected seizures, median latency and false alarms per hour.
+        Totals of several recordings: detected seizures, median latency, false alarms per hour and time to review.
         """
+        hours = sum(result["hours"] for result in results)
+        hours_to_review = sum(result["hours_to_review"] for result in results)
         latencies = [latency for result in results for latency in result["latencies"]]
         hours_near = sum(result["hours_near"] for result in results)
         hours_far = sum(result["hours_far"] for result in results)
@@ -91,4 +117,7 @@ class AlarmEvaluator:
             "false_alarms_per_hour_near": false_near / hours_near if hours_near else None,
             "false_alarms_per_hour_far": false_far / hours_far if hours_far else None,
             "false_alarms_per_hour": (false_near + false_far) / (hours_near + hours_far) if hours_near + hours_far else None,
+            "hours": hours,
+            "hours_to_review": hours_to_review,
+            "fraction_to_review": hours_to_review / hours if hours else None,
         }

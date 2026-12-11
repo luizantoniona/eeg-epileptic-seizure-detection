@@ -7,7 +7,8 @@ class PredictCommand:
     """
     Continuous prediction of recordings (one window ending every second) with one configuration or an ensemble of
     several (mean probability, windows aligned by their end), and the alarms of each smoothing rule: detected
-    seizures, median latency and false alarms per hour near (within 10 min of a seizure) and far from the seizures.
+    seizures, median latency, false alarms per hour near (within 10 min of a seizure) and far from the seizures, and
+    the time an expert would review if only the alarms (with 30 s of context) were inspected.
     Predictions are saved in data/Continuous/{dataset}/ and reused.
     """
 
@@ -83,7 +84,8 @@ class PredictCommand:
 
             total = AlarmEvaluator.summarize(results)
             print(f"TOTAL detected {total['detected']}/{total['seizures']}, median latency {PredictCommand.number(total['latency_median'])} s, "
-                  f"false alarms/h {PredictCommand.number(total['false_alarms_per_hour'])} (near {PredictCommand.number(total['false_alarms_per_hour_near'])}, far {PredictCommand.number(total['false_alarms_per_hour_far'])})")
+                  f"false alarms/h {PredictCommand.number(total['false_alarms_per_hour'])} (near {PredictCommand.number(total['false_alarms_per_hour_near'])}, far {PredictCommand.number(total['false_alarms_per_hour_far'])}), "
+                  f"time to review {60 * total['hours_to_review']:.1f} of {60 * total['hours']:.1f} min ({PredictCommand.number(100 * total['fraction_to_review'] if total['fraction_to_review'] is not None else None)}%)")
 
     @staticmethod
     def number(value) -> str:
