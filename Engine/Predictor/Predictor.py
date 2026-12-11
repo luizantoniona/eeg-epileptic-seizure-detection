@@ -23,7 +23,8 @@ MIN_BATCH_SIZE = 8
 
 class Predictor:
     """
-    Continuous prediction of a recording with the fold models of one configuration: one window ending every second,
+    Continuous prediction of a recording with the fold models of one configuration (trained on CHBMIT by default):
+    one window ending every second,
     preprocessed as in training (representation, robust z-score with the statistics of the recording's evenly spaced
     windows, transposition). The file is processed in chunks, so the long windows fit in RAM.
 
@@ -32,13 +33,14 @@ class Predictor:
     mean of all fold models. Predictions are saved in data/Continuous/ and reused.
     """
 
-    def __init__(self, signal_type: SignalTypeEnum, model_type: NeuralNetworkTypeEnum, window_length: int):
+    def __init__(self, signal_type: SignalTypeEnum, model_type: NeuralNetworkTypeEnum, window_length: int, trained_on: str | None = None):
         self.signal_type = signal_type
         self.model_type = model_type
         self.window_length = window_length
+        self.trained_on = trained_on or cm.datasets().name
         self.batch_size = BATCH_SIZE
 
-        folder = Paths.configuration_dir("Models", cm.datasets().name, signal_type.name, model_type.name, window_length)
+        folder = Paths.configuration_dir("Models", self.trained_on, signal_type.name, model_type.name, window_length)
         self.model_paths = sorted(glob.glob(f"{folder}/*.keras"))
         self.models = {}
 
@@ -47,9 +49,12 @@ class Predictor:
 
     def name(self) -> str:
         """
-        Name of the configuration, e.g. PSDMultitaper CNN 1s.
+        Name of the configuration, e.g. PSDMultitaper CNN 1s (prefixed by the training dataset when it is not the
+        default one).
         """
-        return f"{self.signal_type.name} {self.model_type.name} {self.window_length}s"
+        prefix = f"{self.trained_on} " if self.trained_on != cm.datasets().name else ""
+
+        return f"{prefix}{self.signal_type.name} {self.model_type.name} {self.window_length}s"
 
     def model_paths_for(self, summary: Summary) -> list[str]:
         """
@@ -58,7 +63,7 @@ class Predictor:
         subject = Dataset.subject_of(summary.dataset_name, summary.record_name)
         own = [path for path in self.model_paths if os.path.basename(path) == f"{subject}.keras"]
 
-        return own if summary.dataset_name == cm.datasets().name and own else self.model_paths
+        return own if summary.dataset_name == self.trained_on and own else self.model_paths
 
     def model(self, path: str):
         """
@@ -83,10 +88,11 @@ class Predictor:
 
     def output_path(self, summary: Summary, margin: int) -> str:
         """
-        File of the saved prediction of a recording (whole file, or the peri-ictal intervals of the given margin).
+        File of the saved prediction of a recording (whole file, or the peri-ictal intervals of the given margin;
+        models trained on a dataset other than the default one are marked in the name).
         """
         folder = Paths.configuration_dir("Continuous", summary.dataset_name, self.signal_type.name, self.model_type.name, self.window_length)
-        suffix = f"_margin{margin}" if margin else ""
+        suffix = (f"_margin{margin}" if margin else "") + (f"_trained{self.trained_on}" if self.trained_on != cm.datasets().name else "")
 
         return f"{folder}/{summary.file_name}{suffix}.npz"
 

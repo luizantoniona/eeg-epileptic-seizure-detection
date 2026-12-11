@@ -41,9 +41,9 @@ class StatusCommand:
 
         if item:
             elapsed = Process.elapsed_text(item.process_start) if Process.is_same(item.pid, item.process_start, item.host) else "?"
-            print(f"Item:     {item.id} · {item.domain} · {item.window} s · models: {' '.join(item.models)} (pid {item.pid} on {item.host}, {elapsed})")
+            print(f"Item:     {item.id} · {item.dataset} · {item.domain} · {item.window} s · models: {' '.join(item.models)} (pid {item.pid} on {item.host}, {elapsed})")
 
-            progress = Progress.read(item.log, item.domain, item.window, item.models)
+            progress = Progress.read(item.log, item.domain, item.window, item.models, item.dataset)
             errors = progress["errors"]
 
             if progress["model"]:

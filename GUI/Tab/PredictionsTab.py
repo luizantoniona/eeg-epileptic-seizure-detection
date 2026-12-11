@@ -136,22 +136,24 @@ class PredictionsTab(QWidget):
 
     def load_configurations(self):
         """
-        List every configuration with trained models, unchecked.
+        List every configuration with trained models (of any dataset), unchecked.
         """
         self.configuration_list.clear()
 
-        for model in cm.models():
-            for signal in cm.signals():
-                for window in cm.windows():
-                    folder = Paths.configuration_dir("Models", cm.datasets().name, signal.name, model.name, window)
-                    if not os.path.isdir(folder) or not any(name.endswith(".keras") for name in os.listdir(folder)):
-                        continue
+        for dataset in cm.dataset_names():
+            for model in cm.models():
+                for signal in cm.signals():
+                    for window in cm.windows():
+                        folder = Paths.configuration_dir("Models", dataset, signal.name, model.name, window)
+                        if not os.path.isdir(folder) or not any(name.endswith(".keras") for name in os.listdir(folder)):
+                            continue
 
-                    item = QListWidgetItem(f"{model.name} · {signal.name} · {window} s")
-                    item.setData(Qt.UserRole, (signal.name, model.name, window))
-                    item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
-                    item.setCheckState(Qt.Unchecked)
-                    self.configuration_list.addItem(item)
+                        item = QListWidgetItem(f"{dataset} · {model.name} · {signal.name} · {window} s")
+                        item.setToolTip(f"Models trained on {dataset}")
+                        item.setData(Qt.UserRole, (signal.name, model.name, window, dataset))
+                        item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
+                        item.setCheckState(Qt.Unchecked)
+                        self.configuration_list.addItem(item)
 
     def load_recordings(self):
         """
@@ -172,7 +174,7 @@ class PredictionsTab(QWidget):
 
     def checked_configurations(self) -> list[tuple]:
         """
-        (representation, model, window) of every checked configuration.
+        (representation, model, window, dataset trained on) of every checked configuration.
         """
         items = [self.configuration_list.item(row) for row in range(self.configuration_list.count())]
 
@@ -197,15 +199,16 @@ class PredictionsTab(QWidget):
             from Engine.Predictor.Predictor import Predictor
 
             members = {}
-            for signal, model, window in configurations:
-                predictor = Predictor(signal_enum_by_name(signal), neural_network_enum_by_name(model), window)
+            for signal, model, window, trained_on in configurations:
+                predictor = Predictor(signal_enum_by_name(signal), neural_network_enum_by_name(model), window, trained_on)
                 models = [os.path.basename(path)[:-6] for path in predictor.model_paths_for(summary)]
                 members[predictor.name()] = predictor.predict(summary, margin)
                 predictor.release()
 
             self.summary = summary
             self.prediction = Ensemble.combine(members) if len(members) > 1 else next(iter(members.values()))
-            self.models_text = (f"fold {models[0]} (test patient)" if len(models) == 1 else f"mean of {len(models)} fold models") + (f" × {len(members)} configurations" if len(members) > 1 else "")
+            trained_on = sorted({configuration[3] for configuration in configurations})
+            self.models_text = (f"fold {models[0]} (test patient)" if len(models) == 1 else f"mean of {len(models)} fold models") + (f" × {len(members)} configurations" if len(members) > 1 else "") + f", trained on {' + '.join(trained_on)}"
 
             return f"{summary.file_name}: {len(self.prediction.ends)} windows predicted"
 

@@ -6,9 +6,18 @@ from Engine.Object.Signal.SignalTypeEnum import signal_enum_by_name
 
 def datasets():
     """
-    Dataset used by the experiments.
+    Dataset used by the experiments (default for training, the queue and the report).
     """
     return dataset_enum_by_name("CHBMIT")
+
+
+def dataset_names() -> list[str]:
+    """
+    Names of every dataset supported by the pipeline.
+    """
+    from Engine.Dataset.DatasetTypeEnum import DatasetTypeEnum
+
+    return [dataset.name for dataset in DatasetTypeEnum if dataset != DatasetTypeEnum.NONE]
 
 
 def signals():

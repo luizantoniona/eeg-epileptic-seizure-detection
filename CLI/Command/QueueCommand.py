@@ -7,6 +7,7 @@ from Engine.Queue.QueueRunner import QueueRunner
 DESCRIPTION = """Experiment queue (data/Queue/queue.json): items run in order, one training process at a time.
 
   add <repr> <window> [--models ...]   add one item per model (default: CNN RNN CRNN) and start the runner
+      [--dataset NAME]                 dataset to train on (default: CHBMIT)
   list                                 list the items
   remove <id>                          remove an item that is not running
   up <id> / down <id>                  move an item waiting to run one place up / down
@@ -41,6 +42,7 @@ class QueueCommand:
         add.add_argument("domain", help="Time, PSDWelch, PSDMultitaper, Spectrogram or DWT")
         add.add_argument("window", type=int, help="1, 2, 5 or 10")
         add.add_argument("--models", nargs="+", default=["CNN", "RNN", "CRNN"])
+        add.add_argument("--dataset", default="CHBMIT", help="CHBMIT or Siena (default: CHBMIT)")
         add.add_argument("--no-start", action="store_true", help="do not start the runner")
 
         actions.add_parser("list", help="list the items")
@@ -89,7 +91,7 @@ class QueueCommand:
         Call the Queue / QueueRunner operation of the action.
         """
         if args.action == "add":
-            for item in Queue.add(args.domain, args.window, args.models):
+            for item in Queue.add(args.domain, args.window, args.models, args.dataset):
                 print(f"added item {item.id}: {item.label()}")
             if not args.no_start:
                 print(QueueRunner.start_detached())

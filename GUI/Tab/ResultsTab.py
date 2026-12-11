@@ -21,11 +21,11 @@ from Engine.Report.ResultsSummary import ResultsSummary
 
 DATABASE = Paths.DATABASE
 
-CONFIGURATION_COLUMNS = ["Window", "Representation", "Model", "Folds", "Accuracy (%)", "Precision (%)", "Sensitivity (%)", "Specificity (%)", "F1 (%)", "AUC", "Tuning", "Fold (mean)", "Total", "Machine", "Environment"]
+CONFIGURATION_COLUMNS = ["Dataset", "Window", "Representation", "Model", "Folds", "Accuracy (%)", "Precision (%)", "Sensitivity (%)", "Specificity (%)", "F1 (%)", "AUC", "Tuning", "Fold (mean)", "Total", "Machine", "Environment"]
 PATIENT_COLUMNS = ["Patient", "Segments", "TP", "TN", "FP", "FN", "Accuracy (%)", "Precision (%)", "Sensitivity (%)", "Specificity (%)", "F1 (%)", "AUC", "Epochs", "Training", "GPU peak (MB)", "Machine", "Environment"]
 
 # Metric columns colored by value (metric names as in ResultsSummary), per table.
-CONFIGURATION_METRICS = {4: "accuracy", 5: "precision", 6: "sensitivity", 7: "specificity", 8: "f1_score", 9: "auc"}
+CONFIGURATION_METRICS = {5: "accuracy", 6: "precision", 7: "sensitivity", 8: "specificity", 9: "f1_score", 10: "auc"}
 PATIENT_METRICS = {6: "accuracy", 7: "precision", 8: "sensitivity", 9: "specificity", 10: "f1_score", 11: "auc"}
 
 # Color bands (lower limits of the middle and top bands): below -> danger, middle -> warning, top -> info (blue).
@@ -74,9 +74,9 @@ def duration(seconds) -> str:
 
 def label_of(summary: dict) -> str:
     """
-    Short name of a configuration: model, representation and window.
+    Short name of a configuration: dataset trained on, model, representation and window.
     """
-    return f"{summary['model']} · {summary['domain']} · {summary['window']} s"
+    return f"{summary['dataset']} · {summary['model']} · {summary['domain']} · {summary['window']} s"
 
 
 class ResultsTab(QWidget):
@@ -127,7 +127,7 @@ class ResultsTab(QWidget):
         toolbar.addWidget(self.report_button)
         toolbar.addWidget(self.collect_button)
 
-        self.configuration_table = DataTable(CONFIGURATION_COLUMNS, left_columns=(1, 2, 13, 14))
+        self.configuration_table = DataTable(CONFIGURATION_COLUMNS, left_columns=(0, 2, 3, 14, 15))
         self.configuration_table.itemSelectionChanged.connect(self.on_selection)
         configurations_box = Section("Configurations (mean ± standard deviation across test patients)").add(toolbar).add(self.configuration_table, 1)
 
@@ -201,6 +201,7 @@ class ResultsTab(QWidget):
             folds = f"{summary['folds']}/{summary['expected_folds']}" if summary["expected_folds"] else str(summary["folds"])
             rows.append(
                 [
+                    summary["dataset"],
                     f"{summary['window']} s",
                     summary["domain"],
                     summary["model"],
@@ -230,10 +231,11 @@ class ResultsTab(QWidget):
 
     def show_overview(self, summaries: list[dict]):
         """
-        Cards: complete configurations, best accuracy, best AUC and total compute time.
+        Cards: complete configurations (60 per dataset with results), best accuracy, best AUC and total compute time.
         """
         complete = [summary for summary in summaries if summary["complete"]]
-        self.done_card.set_value(f"{len(complete)} / {self.total_configurations}", f"{len(summaries) - len(complete)} in progress" if len(summaries) > len(complete) else "")
+        datasets = {summary["dataset"] for summary in summaries} or {cm.datasets().name}
+        self.done_card.set_value(f"{len(complete)} / {self.total_configurations * len(datasets)}",f"{len(summaries) - len(complete)} in progress" if len(summaries) > len(complete) else "")
 
         best_accuracy = max(complete, key=lambda summary: summary["accuracy"][0], default=None)
         self.accuracy_card.set_value(f"{best_accuracy['accuracy'][0]:.2f} %" if best_accuracy else "-", label_of(best_accuracy) if best_accuracy else "")

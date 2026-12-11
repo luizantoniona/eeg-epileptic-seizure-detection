@@ -145,7 +145,7 @@ class ProgressTab(QWidget):
         if item is not None:
             alive = Process.is_same(item.pid, item.process_start, item.host)
             snapshot["elapsed"] = Process.elapsed_text(item.process_start) if alive else "?"
-            snapshot["progress"] = Progress.read(item.log, item.domain, item.window, item.models) if item.log else {"phase": "starting", "model": None, "errors": []}
+            snapshot["progress"] = Progress.read(item.log, item.domain, item.window, item.models, item.dataset) if item.log else {"phase": "starting", "model": None, "errors": []}
             snapshot["log_lines"] = Progress.key_lines(item.log, LOG_LINES) if item.log else []
 
         snapshot["external"] = [(pid, Process.cmdline(pid)) for pid in Process.training_processes() if item is None or pid != item.pid]
@@ -183,7 +183,7 @@ class ProgressTab(QWidget):
         unless the user scrolled up.
         """
         item, progress = snapshot["item"], snapshot["progress"]
-        self.item_label.setText(f"#{item.id}  {item.domain} · {item.window} s · {' '.join(item.models)}")
+        self.item_label.setText(f"#{item.id}  {item.dataset} · {item.domain} · {item.window} s · {' '.join(item.models)}")
         self.process_label.setText(f"pid {item.pid} on {item.host}, running for {snapshot['elapsed']}")
         self.log_label.setText(item.log or "-")
         self.model_label.setText(f"{progress['model']} ({progress['position']})" if progress["model"] else "-")

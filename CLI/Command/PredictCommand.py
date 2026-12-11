@@ -22,6 +22,7 @@ class PredictCommand:
         """
         parser.add_argument("--dataset", required=True, help="CHBMIT or Siena")
         parser.add_argument("--configuration", nargs=3, action="append", required=True, metavar=("REPRESENTATION", "MODEL", "WINDOW"), help="e.g. PSDMultitaper CNN 1; repeat it for an ensemble")
+        parser.add_argument("--trained-on", default="CHBMIT", help="dataset the models were trained on (default: CHBMIT)")
         parser.add_argument("--files", nargs="+", default=[], help="only these recordings (e.g. PN00-1.edf)")
         parser.add_argument("--patients", nargs="+", default=[], help="only the recordings of these patients (e.g. PN00 chb05)")
         parser.add_argument("--threshold", type=float, default=THRESHOLD)
@@ -56,7 +57,7 @@ class PredictCommand:
             print("NO RECORDINGS SELECTED.")
             return
 
-        predictors = [Predictor(signal_enum_by_name(signal), neural_network_enum_by_name(model), int(window)) for signal, model, window in args.configuration]
+        predictors = [Predictor(signal_enum_by_name(signal), neural_network_enum_by_name(model), int(window), args.trained_on) for signal, model, window in args.configuration]
         name = " + ".join(predictor.name() for predictor in predictors)
         print(f"== {name} · {len(summaries)} recordings · threshold {args.threshold}" + (f" · margin {args.margin} s" if args.margin else ""))
 

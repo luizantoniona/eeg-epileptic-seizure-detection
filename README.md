@@ -87,7 +87,7 @@ All tasks run through a single entry point, `python3 cli.py <command>` (`python3
 | Command | Description |
 |---|---|
 | `configure` | Downloads the CHB-MIT files with seizures and creates the database (`--dataset Siena` for the Siena Scalp EEG Database). |
-| `train` | Trains and evaluates every architecture × representation × window, or a subset (down to a single fold). Completed folds are skipped, so an interrupted run can be resumed. |
+| `train` | Trains and evaluates every architecture × representation × window on a dataset (CHB-MIT by default), or a subset (down to a single fold). Completed folds are skipped, so an interrupted run can be resumed. |
 | `queue` | Experiment queue: configurations run one at a time in a background process (`add`, `list`, `remove`, `up`, `down`, `start`, `stop`, `skip`). |
 | `status` | Queue runner, training in progress (model, tuning trial or test fold, epoch), errors, pending and finished items. |
 | `collect` | Rebuilds the per-patient metrics table from the saved predictions, merging results produced on different machines. |
@@ -123,11 +123,11 @@ python3 cli.py configure
 ```
 python3 cli.py train --domains PSDMultitaper --windows 1 --models CNN --patients chb01
 ```
-Without options, all configurations and folds are run. Options: `--domains` (`Time`, `PSDWelch`, `PSDMultitaper`, `Spectrogram`, `DWT`), `--windows` (`1`, `2`, `5`, `10`), `--models` (`RNN`, `CNN`, `CRNN`), `--patients` (test patients) and `--tune-only`. Each fold saves its model in `data/Models/`, and its predictions (`.npz`) and run info (times, epochs, GPU memory, machine; `.json`) in `data/Predictions/`.
+Without options, all configurations and folds are run on CHB-MIT. Options: `--dataset` (`CHBMIT`, `Siena`), `--domains` (`Time`, `PSDWelch`, `PSDMultitaper`, `Spectrogram`, `DWT`), `--windows` (`1`, `2`, `5`, `10`), `--models` (`RNN`, `CNN`, `CRNN`), `--patients` (test patients) and `--tune-only`. Each fold saves its model in `data/Models/`, and its predictions (`.npz`) and run info (times, epochs, GPU memory, machine; `.json`) in `data/Predictions/`.
 
 4. **Or use the queue** (Linux/WSL), which keeps training after the terminal is closed. Each item is one representation × window × architecture, run in its own process; adding several architectures adds one item per architecture:
 ```
-python3 cli.py queue add PSDMultitaper 1 --models CNN     # adds the item and starts the runner
+python3 cli.py queue add PSDMultitaper 1 --models CNN     # adds the item and starts the runner (--dataset Siena to train on Siena)
 python3 cli.py status                                     # progress
 python3 cli.py queue start                                # after a restart: resumes the interrupted item
 python3 cli.py queue stop                                 # stops the current item and the runner (asks for confirmation)
@@ -163,7 +163,7 @@ python3 cli.py report
 ```
 python3 cli.py predict --dataset Siena --patients PN00 --configuration PSDMultitaper CNN 1 --configuration PSDMultitaper CNN 10 --smoothing 1 1 --smoothing 5 10
 ```
-   For each recording and rule, it prints the detected seizures, the detection latency (end of the first alarm window minus the seizure onset), the false alarms near (within 10 minutes of a seizure) and far from the seizures, and the time to review (the alarm windows with 30 s of context on each side, as a part of the recording); `--margin S` predicts only from S seconds before to S seconds after each seizure. A recording of a CHB-MIT test patient is predicted only by the model of its own fold (the other models were trained on it); other recordings by the mean of all fold models. Predictions are saved in `data/Continuous/{dataset}/{representation}/{model}/{window}/` and reused (`--recompute` ignores them).
+   For each recording and rule, it prints the detected seizures, the detection latency (end of the first alarm window minus the seizure onset), the false alarms near (within 10 minutes of a seizure) and far from the seizures, and the time to review (the alarm windows with 30 s of context on each side, as a part of the recording); `--margin S` predicts only from S seconds before to S seconds after each seizure. The models are the ones trained on CHB-MIT (`--trained-on Siena` for models trained on Siena). A recording of a test patient of the training dataset is predicted only by the model of its own fold (the other models were trained on it); other recordings by the mean of all fold models. Predictions are saved in `data/Continuous/{dataset}/{representation}/{model}/{window}/` and reused (`--recompute` ignores them).
 
 The tuning patients and the training/validation split of each fold are deterministic, so the folds of one configuration can be split across machines (sharing the same `best_hyperparameters.json`, e.g. after `train --tune-only` on one machine) and still use the same data splits.
 
@@ -206,10 +206,10 @@ To merge the results with those of another machine, copy `Predictions` and `Hype
 The graphical application is developed using `PyQt` (Linux or WSL) and works on the same queue as the command-line interface:
 
 - **Dataset:** database and dataset status, and their configuration (download).
-- **Queue:** adds configurations (representation, window and architectures), moves items up or down, removes items, starts the runner, and stops or skips the current item after a confirmation.
+- **Queue:** adds configurations (dataset, representation, window and architectures), moves items up or down, removes items, starts the runner, and stops or skips the current item after a confirmation.
 - **Progress:** training in progress (tuning trial or test fold, epoch, errors and the last lines of the log) and training processes started outside the queue.
-- **Results:** overview cards, one row per configuration (mean ± standard deviation across test patients, folds done, tuning and training times), and the metrics of each test patient and the tuning (patients, search, selected hyperparameters) of the selected configuration. Metrics can be colored by value. *Collect* rebuilds the metrics table from the saved predictions (same as `cli.py collect`), and *Report* writes the results as CSV files (same as `cli.py report`).
-- **Predictions:** continuous prediction of a recording (same as `cli.py predict`): choose the dataset, the recording and one or more trained configurations (an ensemble when more than one), the threshold and the smoothing rule (k of n). The plot shows the seizure probability over time, the annotated seizures and the alarms, and the cards show the detected seizures, the median latency, the false alarms per hour and the time to review: the part of the recording an expert would read if only the alarms were inspected, with 30 s of context before and after each alarm window. The threshold and the smoothing can be changed without predicting again.
+- **Results:** overview cards, one row per configuration (dataset trained on, mean ± standard deviation across test patients, folds done, tuning and training times), and the metrics of each test patient and the tuning (patients, search, selected hyperparameters) of the selected configuration. Metrics can be colored by value. *Collect* rebuilds the metrics table from the saved predictions (same as `cli.py collect`), and *Report* writes the results as CSV files (same as `cli.py report`).
+- **Predictions:** continuous prediction of a recording (same as `cli.py predict`): choose the dataset, the recording and one or more trained configurations of any training dataset (an ensemble when more than one), the threshold and the smoothing rule (k of n). The plot shows the seizure probability over time, the annotated seizures and the alarms, and the cards show the detected seizures, the median latency, the false alarms per hour and the time to review: the part of the recording an expert would read if only the alarms were inspected, with 30 s of context before and after each alarm window. The threshold and the smoothing can be changed without predicting again.
 
 The application follows a light or dark theme (switch in the footer) and reads the queue, logs and results in the background, so it stays responsive while large training logs are followed.
 

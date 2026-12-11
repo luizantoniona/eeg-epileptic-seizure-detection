@@ -12,6 +12,7 @@ from GUI.Component.DomainWidget import DomainWidget
 from GUI.Component.ModelsWidget import ModelsWidget
 from GUI.Component.Section import Section
 from GUI.Component.StatusBadge import StatusBadge
+from GUI.Component.TrainingDatasetWidget import TrainingDatasetWidget
 from GUI.Component.WindowSizeWidget import WindowSizeWidget
 from GUI.Style.Theme import Theme
 from GUI.Thread.TaskThread import TaskThread
@@ -19,13 +20,13 @@ from Engine.Queue.Queue import Queue
 from Engine.Queue.QueueItem import RUNNABLE
 from Engine.Queue.QueueRunner import QueueRunner
 
-COLUMNS = ["ID", "Representation", "Window", "Models", "Status", "Added", "Started", "Finished"]
-STATUS_COLUMN = 4
+COLUMNS = ["ID", "Dataset", "Representation", "Window", "Models", "Status", "Added", "Started", "Finished"]
+STATUS_COLUMN = 5
 
 
 class QueueTab(QWidget):
     """
-    Experiment queue (same as `cli.py queue`): add a configuration, move or remove items, start the runner, stop or skip the
+    Experiment queue (same as `cli.py queue`): add a configuration (dataset, representation, window, architectures), move or remove items, start the runner, stop or skip the
     current item (with confirmation). The training runs in the runner's background process, never in the GUI.
     Items are split in two tables, to run (running first, then in queue order) and done, with one selection across both.
     """
@@ -36,6 +37,7 @@ class QueueTab(QWidget):
         self.items: list = []
         self.runner: dict | None = None
 
+        self.dataset_widget = TrainingDatasetWidget()
         self.domain_widget = DomainWidget()
         self.window_widget = WindowSizeWidget()
         self.models_widget = ModelsWidget()
@@ -47,7 +49,7 @@ class QueueTab(QWidget):
             widget.currentIndexChanged.connect(self.update_buttons)
 
         add_box = Section("Add configuration")
-        for widget in (self.domain_widget, self.window_widget, self.models_widget, self.start_after_add, self.add_button):
+        for widget in (self.dataset_widget, self.domain_widget, self.window_widget, self.models_widget, self.start_after_add, self.add_button):
             add_box.add(widget)
         add_box.add_stretch()
         add_box.setFixedWidth(280)
@@ -68,8 +70,8 @@ class QueueTab(QWidget):
         for button in (self.start_button, self.stop_after_button, self.stop_button, self.skip_button):
             runner_box.add(button)
 
-        self.table = DataTable(COLUMNS, left_columns=(1, 3))
-        self.done_table = DataTable(COLUMNS, left_columns=(1, 3))
+        self.table = DataTable(COLUMNS, left_columns=(1, 2, 4))
+        self.done_table = DataTable(COLUMNS, left_columns=(1, 2, 4))
         for table, other in ((self.table, self.done_table), (self.done_table, self.table)):
             table.itemSelectionChanged.connect(lambda table=table, other=other: self.on_table_selection(table, other))
 
@@ -159,7 +161,7 @@ class QueueTab(QWidget):
         done = sorted((item for item in self.items if item.status == "done"), key=lambda item: item.finished or "", reverse=True)
 
         for table, items in ((self.table, to_run), (self.done_table, done)):
-            rows = [[item.id, item.domain, f"{item.window} s", " ".join(item.models), item.status, item.added, item.started or "", item.finished or ""] for item in items]
+            rows = [[item.id, item.dataset, item.domain, f"{item.window} s", " ".join(item.models), item.status, item.added, item.started or "", item.finished or ""] for item in items]
             colors = [{STATUS_COLUMN: StatusBadge.kind_of(item.status)} for item in items]
             table.set_rows(rows, keys=[item.id for item in items], colors=colors)
 
@@ -220,7 +222,7 @@ class QueueTab(QWidget):
         Add the chosen configuration, one item per model (and start the runner, if checked).
         """
         try:
-            added = Queue.add(self.domain_widget.domain, self.window_widget.window_size, self.models_widget.selected())
+            added = Queue.add(self.domain_widget.domain, self.window_widget.window_size, self.models_widget.selected(), self.dataset_widget.dataset())
         except ValueError as error:
             ConfirmDialog.warn(self, "Queue", str(error))
             return

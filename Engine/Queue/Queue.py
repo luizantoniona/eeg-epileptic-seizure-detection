@@ -6,6 +6,7 @@ from datetime import datetime
 
 import Engine.Utils.Commons as cm
 import Engine.Utils.Paths as Paths
+from Engine.Queue.QueueItem import DEFAULT_DATASET
 from Engine.Queue.QueueItem import RUNNABLE
 from Engine.Queue.QueueItem import QueueItem
 
@@ -57,7 +58,7 @@ class Queue:
             os.replace(temporary, QUEUE_FILE)
 
     @staticmethod
-    def add(domain: str, window: int, models: list[str]) -> list[QueueItem]:
+    def add(domain: str, window: int, models: list[str], dataset: str = DEFAULT_DATASET) -> list[QueueItem]:
         """
         Validate the configuration and append one pending item per model, so each architecture runs in its own
         training process (its memory is released before the next one starts).
@@ -65,6 +66,8 @@ class Queue:
         domains = [signal.name for signal in cm.signals()]
         architectures = [model.name for model in cm.models()]
 
+        if dataset not in cm.dataset_names():
+            raise ValueError(f"unknown dataset {dataset} (options: {', '.join(cm.dataset_names())})")
         if domain not in domains:
             raise ValueError(f"unknown representation {domain} (options: {', '.join(domains)})")
         if window not in cm.windows():
@@ -77,7 +80,7 @@ class Queue:
 
         with Queue.edit() as items:
             for model in models:
-                item = QueueItem(id=max((i.id for i in items), default=0) + 1, domain=domain, window=window, models=[model], added=now())
+                item = QueueItem(id=max((i.id for i in items), default=0) + 1, domain=domain, window=window, models=[model], dataset=dataset, added=now())
                 item.history.append(f"{item.added} added")
                 items.append(item)
                 added.append(item)

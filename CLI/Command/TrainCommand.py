@@ -22,8 +22,9 @@ class TrainCommand:
     @staticmethod
     def add_arguments(parser: argparse.ArgumentParser):
         """
-        Subsets of representations, windows, models and test patients, and --tune-only.
+        Dataset, subsets of representations, windows, models and test patients, and --tune-only.
         """
+        parser.add_argument("--dataset", default=cm.datasets().name, choices=cm.dataset_names(), help=f"dataset to train on (default: {cm.datasets().name})")
         parser.add_argument("--domains", nargs="+", help="e.g. Time PSDWelch PSDMultitaper Spectrogram DWT (default: all)")
         parser.add_argument("--windows", nargs="+", type=int, help="e.g. 1 2 5 10 (default: all)")
         parser.add_argument("--models", nargs="+", help="e.g. RNN CNN CRNN (default: all)")
@@ -35,6 +36,7 @@ class TrainCommand:
         """
         Resolve the selected configurations and train them.
         """
+        from Engine.Dataset.DatasetTypeEnum import dataset_enum_by_name
         from Engine.IA.NeuralNetworkTypeEnum import neural_network_enum_by_name
         from Engine.Object.Signal.SignalTypeEnum import signal_enum_by_name
 
@@ -42,10 +44,10 @@ class TrainCommand:
         windows = args.windows or cm.windows()
         models = [neural_network_enum_by_name(name) for name in args.models] if args.models else cm.models()
 
-        TrainCommand.train(domains, windows, models, patients=args.patients, tune_only=args.tune_only)
+        TrainCommand.train(domains, windows, models, patients=args.patients, tune_only=args.tune_only, dataset=dataset_enum_by_name(args.dataset))
 
     @staticmethod
-    def train(domains: list, windows: list[int], models: list, patients: list[str] | None = None, tune_only: bool = False):
+    def train(domains: list, windows: list[int], models: list, patients: list[str] | None = None, tune_only: bool = False, dataset=None):
         """
         Train every (representation, window, model). Preprocessing does not depend on the architecture, so it is
         computed once per (representation, window) and reused for every model.
@@ -54,7 +56,7 @@ class TrainCommand:
         from Engine.Preprocessor.Transposer.Transposer import Transposer
         from Engine.Trainer.Trainer import Trainer
 
-        dataset = cm.datasets()
+        dataset = dataset or cm.datasets()
 
         for domain in domains:
             for window in windows:

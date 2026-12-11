@@ -3,12 +3,14 @@ from dataclasses import dataclass
 from dataclasses import field
 
 RUNNABLE = ("pending", "interrupted", "failed")
+DEFAULT_DATASET = "CHBMIT"
 
 
 @dataclass
 class QueueItem:
     """
-    One queue entry: a representation x window trained with one or more architectures (one training process).
+    One queue entry: a representation x window trained with one or more architectures on a dataset (one training
+    process). Items saved before the dataset field existed are CHBMIT items.
 
     Status: pending (waiting), running (being trained), done (finished with exit code 0), failed (finished with an
     error) or interrupted (stopped, skipped or cut off, e.g. the machine was turned off). Failed and interrupted items
@@ -20,6 +22,7 @@ class QueueItem:
     domain: str
     window: int
     models: list[str]
+    dataset: str = DEFAULT_DATASET
     status: str = "pending"
     added: str = ""
     started: str | None = None
@@ -35,9 +38,11 @@ class QueueItem:
 
     def label(self) -> str:
         """
-        Short description: representation, window and models.
+        Short description: representation, window and models (prefixed by the dataset when it is not the default).
         """
-        return f"{self.domain} {self.window}s {' '.join(self.models)}"
+        prefix = f"{self.dataset} " if self.dataset != DEFAULT_DATASET else ""
+
+        return f"{prefix}{self.domain} {self.window}s {' '.join(self.models)}"
 
     def to_dict(self) -> dict:
         """

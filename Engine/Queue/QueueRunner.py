@@ -11,6 +11,7 @@ from Engine.Queue.Process import Process
 from Engine.Queue.Queue import QUEUE_DIR
 from Engine.Queue.Queue import Queue
 from Engine.Queue.Queue import now
+from Engine.Queue.QueueItem import DEFAULT_DATASET
 
 RUNNER_LOCK = f"{QUEUE_DIR}/runner.lock"
 RUNNER_FILE = f"{QUEUE_DIR}/runner.json"
@@ -152,8 +153,9 @@ class QueueRunner:
         Train one item. Returns False when the runner must stop.
         """
         item = Queue.get(item_id)
-        log = f"{LOG_DIR}/train_{item.domain}{item.window}_{'_'.join(item.models)}.log"
-        command = [sys.executable, "-u", "cli.py", "train", "--domains", item.domain, "--windows", str(item.window), "--models", *item.models]
+        prefix = f"{item.dataset}_" if item.dataset != DEFAULT_DATASET else ""
+        log = f"{LOG_DIR}/train_{prefix}{item.domain}{item.window}_{'_'.join(item.models)}.log"
+        command = [sys.executable, "-u", "cli.py", "train", "--dataset", item.dataset, "--domains", item.domain, "--windows", str(item.window), "--models", *item.models]
 
         with open(log, "a") as output:
             output.write(f"\n##### QUEUE item {item.id} started {now()} #####\n")

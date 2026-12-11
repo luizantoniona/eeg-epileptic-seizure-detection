@@ -160,11 +160,12 @@ class Progress:
         return selected[-count:]
 
     @staticmethod
-    def read(log_path: str, domain: str, window: int, models: list[str]) -> dict:
+    def read(log_path: str, domain: str, window: int, models: list[str], dataset: str | None = None) -> dict:
         """
         Phase (starting, preprocessing, tuning or folds), model, trial/fold position, last epoch and errors of the
-        most recent run in the log.
+        most recent run in the log (dataset: the one trained on, default cm.datasets()).
         """
+        dataset = dataset or cm.datasets().name
         progress = {"phase": "starting", "model": None, "position": None, "errors": []}
         if not os.path.exists(log_path):
             return progress
@@ -184,8 +185,8 @@ class Progress:
         if state.fold is not None:
             from Engine.Trainer.TuningPatients import evaluation_patients
 
-            directory = cm.output_dir("Predictions", cm.datasets().name, domain, state.model, window)
-            expected = evaluation_patients(cm.datasets().name)
+            directory = cm.output_dir("Predictions", dataset, domain, state.model, window)
+            expected = evaluation_patients(dataset)
             progress["phase"] = "folds"
             progress["folds_done"] = len(glob.glob(f"{directory}/*.npz"))
             progress["folds_total"] = len(expected) if expected is not None else None
