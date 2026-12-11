@@ -216,20 +216,22 @@ The application follows a light or dark theme (switch in the footer) and reads t
 <details>
 <summary>Screenshots (light theme)</summary>
 <p align="center">
-  <img width="49%" alt="Dataset tab: database and dataset configuration status" src="https://github.com/user-attachments/assets/67bbff23-2eb2-4de7-927a-99faa001602a" />
-  <img width="49%" alt="Queue tab: configurations to add, runner controls, queued and done items" src="https://github.com/user-attachments/assets/6c98e3ee-2675-4e1b-b54a-114377b4cfa4" />
-  <img width="49%" alt="Progress tab: tuning trial, inner fold and epoch progress and the last lines of the training log" src="https://github.com/user-attachments/assets/30a563d0-810c-4e98-8008-2ff2879fc5b7" />
-  <img width="49%" alt="Results tab: overview cards, metrics per configuration and per test patient, and the tuning of the selected configuration" src="https://github.com/user-attachments/assets/c49593e8-6e29-4b18-9d4b-ce5d08c37dce" />
+  <img width="49%" alt="Dataset tab: database and dataset configuration status" src="Docs/Images/gui_dataset_light.png" />
+  <img width="49%" alt="Queue tab: a Siena configuration being trained, runner controls, queued and done items" src="Docs/Images/gui_queue_light.png" />
+  <img width="49%" alt="Progress tab: tuning trial, inner fold and epoch progress and the last lines of the training log" src="Docs/Images/gui_progress_light.png" />
+  <img width="49%" alt="Results tab: overview cards, metrics per configuration and per test patient, and the tuning of the selected configuration" src="Docs/Images/gui_results_light.png" />
+  <img width="49%" alt="Predictions tab: seizure probability of a Siena recording with an ensemble of CNN models, alarms and time to review" src="Docs/Images/gui_predictions_light.png" />
 </p>
 </details>
 
 <details>
 <summary>Screenshots (dark theme)</summary>
 <p align="center">
-  <img width="49%" alt="Dataset tab, dark theme" src="https://github.com/user-attachments/assets/36837b46-b5e5-486f-887c-0ad7fb517e05" />
-  <img width="49%" alt="Queue tab, dark theme" src="https://github.com/user-attachments/assets/3476a7a5-8531-4a98-b4dd-c42a22398c97" />
-  <img width="49%" alt="Progress tab, dark theme" src="https://github.com/user-attachments/assets/4251c8e7-873d-420b-8903-deb8db7b5795" />
-  <img width="49%" alt="Results tab, dark theme" src="https://github.com/user-attachments/assets/4d236983-740f-43cf-bd58-aab0e36cd62d" />
+  <img width="49%" alt="Dataset tab, dark theme" src="Docs/Images/gui_dataset_dark.png" />
+  <img width="49%" alt="Queue tab, dark theme" src="Docs/Images/gui_queue_dark.png" />
+  <img width="49%" alt="Progress tab, dark theme" src="Docs/Images/gui_progress_dark.png" />
+  <img width="49%" alt="Results tab, dark theme" src="Docs/Images/gui_results_dark.png" />
+  <img width="49%" alt="Predictions tab, dark theme" src="Docs/Images/gui_predictions_dark.png" />
 </p>
 </details>
 
