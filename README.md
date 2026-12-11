@@ -92,6 +92,7 @@ All tasks run through a single entry point, `python3 cli.py <command>` (`python3
 | `status` | Queue runner, training in progress (model, tuning trial or test fold, epoch), errors, pending and finished items. |
 | `collect` | Rebuilds the per-patient metrics table from the saved predictions, merging results produced on different machines. |
 | `report` | Results of the finished configurations as CSV files (`data/Report/{dataset}/`). |
+| `predict` | Continuous prediction of recordings (one window ending every second) with a configuration or an ensemble of several, and the alarms of each smoothing rule (detected seizures, latency, false alarms per hour). |
 
 ## Running the Experiments
 
@@ -157,6 +158,12 @@ python3 cli.py report
    - `hyperparameters.csv`: hyperparameters selected by the tuning and tuning time of each configuration;
    - `statistics/`: Friedman test of each factor (window, representation, architecture) with the other two fixed, paired by test patient, with Holm's correction across the tests of the factor, and of all complete configurations together (`friedman.csv`); Nemenyi p-value of every pair (`nemenyi.csv`); mean and mean rank of every level (`ranks.csv`);
    - `tuning_patients.csv`: seizure contrast, seizure duration and role (tuning or evaluation) of every subject.
+
+7. **Continuous prediction.** The trained models can classify whole recordings, one window ending every second, as an online detector would. With several `--configuration` options, the probabilities of the configurations are averaged at each second (ensemble), aligning windows of different lengths by their end; `--smoothing K N` raises an alarm only when at least K of the last N windows are positive:
+```
+python3 cli.py predict --dataset Siena --patients PN00 --configuration PSDMultitaper CNN 1 --configuration PSDMultitaper CNN 10 --smoothing 1 1 --smoothing 5 10
+```
+   For each recording and rule, it prints the detected seizures, the detection latency (end of the first alarm window minus the seizure onset) and the false alarms near (within 10 minutes of a seizure) and far from the seizures; `--margin S` predicts only from S seconds before to S seconds after each seizure. A recording of a CHB-MIT test patient is predicted only by the model of its own fold (the other models were trained on it); other recordings by the mean of all fold models. Predictions are saved in `data/Continuous/{dataset}/{representation}/{model}/{window}/` and reused (`--recompute` ignores them).
 
 The tuning patients and the training/validation split of each fold are deterministic, so the folds of one configuration can be split across machines (sharing the same `best_hyperparameters.json`, e.g. after `train --tune-only` on one machine) and still use the same data splits.
 

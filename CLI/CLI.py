@@ -2,6 +2,7 @@ import argparse
 
 from CLI.Command.CollectCommand import CollectCommand
 from CLI.Command.ConfigureCommand import ConfigureCommand
+from CLI.Command.PredictCommand import PredictCommand
 from CLI.Command.QueueCommand import QueueCommand
 from CLI.Command.ReportCommand import ReportCommand
 from CLI.Command.StatusCommand import StatusCommand
@@ -14,6 +15,7 @@ COMMANDS = [
     StatusCommand,
     CollectCommand,
     ReportCommand,
+    PredictCommand,
 ]
 
 

@@ -29,6 +29,6 @@ def tuning_patients_file(dataset_name: str) -> str:
 
 def configuration_dir(kind: str, dataset_name: str, signal_name: str, model_name: str, window_length: int) -> str:
     """
-    Folder of the outputs of one configuration. kind: Models, Predictions, Hyperparameters or Tuner.
+    Folder of the outputs of one configuration. kind: Models, Predictions, Hyperparameters, Tuner or Continuous.
     """
     return f"{DATA}/{kind}/{dataset_name}/{signal_name}/{model_name}/{window_length}"

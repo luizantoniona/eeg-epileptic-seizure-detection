@@ -37,7 +37,7 @@ def models():
 
 def output_dir(kind: str, dataset_name: str, signal_name: str, model_name: str, window_length: int) -> str:
     """
-    Folder of the outputs of one configuration. kind: Models, Predictions, Hyperparameters or Tuner.
+    Folder of the outputs of one configuration. kind: Models, Predictions, Hyperparameters, Tuner or Continuous.
     """
     return Paths.configuration_dir(kind, dataset_name, signal_name, model_name, window_length)
 
